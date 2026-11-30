@@ -71,8 +71,6 @@ const UI: Record<string, string | [string, 'bold']> = {
 	refresh: 'arrows-clockwise',
 	pin: 'map-pin',
 	clock: 'clock',
-	themeLight: 'sun-dim',
-	themeDark: 'moon',
 	signOut: 'sign-out',
 	trash: 'trash',
 	pencil: 'pencil-simple',

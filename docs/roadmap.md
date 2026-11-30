@@ -286,6 +286,10 @@ Waiting on the owner:
     another shop, with a "N items for … hidden · Show" line; the pick is kept per phone for 3 h.
     Demo Shopping list has two shops. `tests/unit/list-shops.test.ts`,
     `tests/e2e/list-shops.spec.ts`. Not yet: tried on an iPhone as the installed app.
+30. ✅ **Light only (ADR-42), built 2026-11-30.** No migration. Dark tokens, the Settings theme
+    choice and `fh-theme` removed; a device set to dark, or with dark stored, shows light. The "This
+    device" card is phones only now. `tests/e2e/light-only.spec.ts`. The wall is unchanged (its
+    page file loses the two unused theme glyphs). Not yet: seen on the family's phones and iPad.
 
 ## Stage 2
 

@@ -2,7 +2,7 @@
 // colour however often it is undone and finished again; a new one avoids the colours of that
 // child's last few finished routines. Remembered per tablet.
 
-/** Theme colour names (theme.css), light and dark. Only clearly different ones: no orange beside
+/** Theme colour names (theme.css). Only clearly different ones: no orange beside
     yellow and red, no teal beside green and blue. */
 export const STAR_COLOURS = ['sun', 'tomato', 'leaf', 'sky', 'plum', 'rose'] as const;
 export type StarColour = (typeof STAR_COLOURS)[number];

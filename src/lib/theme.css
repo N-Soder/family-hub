@@ -1,7 +1,6 @@
 /* Planner theme: "Storybook". Warm paper, a soft serif for headings (Fraunces), a round sans
    for everything else (Outfit), and clear colour (tomato, marigold, teal, plum, sky).
-   Light by default on a light phone, dark on a dark one; the header button pins either
-   (stored per phone, applied by the inline script in app.html before first paint). */
+   Light only, whatever the device setting (ADR-42). */
 
 @font-face {
 	font-family: 'Fraunces';
@@ -49,71 +48,8 @@
 	--rose: #ee6fb0;
 	--serif: 'Fraunces', Georgia, 'Times New Roman', serif;
 	--sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
-	color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) {
-		--bg: #18161d;
-		--card: #232029;
-		--ink: #f6efe4;
-		--muted: #b3aa9c;
-		--line: #332f3a;
-		--line-strong: #423d4a;
-		--shadow: 0 1px 0 #2c2833;
-		--accent: #f07a61;
-		--accent-ink: #ff9a84;
-		--on-accent: #1c1418;
-		--warn: #ff9a84;
-		--tomato: #f07a61;
-		--tomato-soft: #45261f;
-		--tomato-ink: #ffab98;
-		--sun: #f6b955;
-		--sun-soft: #43331b;
-		--sun-ink: #ffd38a;
-		--teal: #3fc1b1;
-		--teal-soft: #163c38;
-		--teal-ink: #84e2d6;
-		--plum: #b48ae0;
-		--plum-soft: #352a47;
-		--plum-ink: #d6bff2;
-		--sky: #6ea6ea;
-		--sky-soft: #1f3049;
-		--sky-ink: #a9cbf5;
-		--leaf: #7cc96b;
-		--rose: #ff86c3;
-		color-scheme: dark;
-	}
-}
-:root[data-theme='dark'] {
-	--bg: #18161d;
-	--card: #232029;
-	--ink: #f6efe4;
-	--muted: #b3aa9c;
-	--line: #332f3a;
-	--line-strong: #423d4a;
-	--shadow: 0 1px 0 #2c2833;
-	--accent: #f07a61;
-	--accent-ink: #ff9a84;
-	--on-accent: #1c1418;
-	--warn: #ff9a84;
-	--tomato: #f07a61;
-	--tomato-soft: #45261f;
-	--tomato-ink: #ffab98;
-	--sun: #f6b955;
-	--sun-soft: #43331b;
-	--sun-ink: #ffd38a;
-	--teal: #3fc1b1;
-	--teal-soft: #163c38;
-	--teal-ink: #84e2d6;
-	--plum: #b48ae0;
-	--plum-soft: #352a47;
-	--plum-ink: #d6bff2;
-	--sky: #6ea6ea;
-	--sky-soft: #1f3049;
-	--sky-ink: #a9cbf5;
-	--leaf: #7cc96b;
-	--rose: #ff86c3;
-	color-scheme: dark;
+	/* `only`: browsers must not darken the page themselves either. */
+	color-scheme: only light;
 }
 
 /* .tone-N picks one colour family; children use --tone, --tone-soft, --tone-ink. */

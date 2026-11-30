@@ -4,7 +4,6 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
-	import { paintThemeColour } from '$lib/prefs';
 	let { children } = $props();
 
 	// Offline (installed app, no signal): show the last saved copy read-only. Links become full
@@ -12,7 +11,6 @@
 	let offline = $state(false);
 	let blocked = $state(false);
 	onMount(() => {
-		paintThemeColour();
 		const sync = () => {
 			offline = !navigator.onLine;
 			if (!offline) blocked = false;

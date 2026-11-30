@@ -12,11 +12,10 @@
 		<meta name="apple-mobile-web-app-capable" content="yes" />
 		<meta name="apple-mobile-web-app-title" content="Family Hub" />
 		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
-		<meta name="theme-color" content="#fff8ee" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#18161d" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#fff8ee" />
 		<!-- Planner per-phone choices from Settings (src/lib/prefs.ts), applied before first paint:
-		     light/dark pinned, "show setup tools on this phone", and kid view (a tablet left in it reopens there). -->
-		<script>try{var r=document.documentElement,t=localStorage.getItem('fh-theme');if(t==='light'||t==='dark')r.dataset.theme=t;if(localStorage.getItem('fh-setup')==='on')r.dataset.setup='on';var p=location.pathname;if(localStorage.getItem('fh-kids')==='on'&&/^\/planner(\/|$)/.test(p)&&!/^\/planner\/(kids|login)/.test(p))location.replace('/planner/kids')}catch(e){}</script>
+		     "show setup tools on this phone", and kid view (a tablet left in it reopens there). -->
+		<script>try{if(localStorage.getItem('fh-setup')==='on')document.documentElement.dataset.setup='on';var p=location.pathname;if(localStorage.getItem('fh-kids')==='on'&&/^\/planner(\/|$)/.test(p)&&!/^\/planner\/(kids|login)/.test(p))location.replace('/planner/kids')}catch(e){}</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
