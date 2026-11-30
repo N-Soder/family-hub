@@ -3,22 +3,15 @@
 	import { onMount } from 'svelte';
 	import { keep } from '$lib/enhance';
 	import Glyph from '$lib/components/Glyph.svelte';
-	import { getSetup, getTheme, setSetup, setTheme, type Theme } from '$lib/prefs';
+	import { getSetup, setSetup } from '$lib/prefs';
 	import type { PageProps } from './$types';
 	let { data, form }: PageProps = $props();
 
 	// Per-phone choices: read after mount (localStorage), saved on change.
-	let theme = $state<Theme>('auto');
 	let setup = $state(false);
 	onMount(() => {
-		theme = getTheme();
 		setup = getSetup();
 	});
-	const themes: [Theme, string, string][] = [
-		['light', 'Light', 'themeLight'],
-		['dark', 'Dark', 'themeDark'],
-		['auto', 'Auto', 'settings']
-	];
 </script>
 
 <h1>Settings</h1>
@@ -50,29 +43,10 @@
 	{/if}
 </div>
 
-<section class="card">
+<!-- Its one choice is for phones, so desktop has no card. -->
+<section class="card phone-only">
 	<h2>This device</h2>
-	<div class="pref">
-		<span class="label">Theme</span>
-		<div class="choices" role="radiogroup" aria-label="Theme">
-			{#each themes as [value, label, glyph] (value)}
-				<label class="choice">
-					<input
-						type="radio"
-						name="theme"
-						{value}
-						checked={theme === value}
-						onchange={() => {
-							theme = value;
-							setTheme(value);
-						}}
-					/>
-					<Glyph name={glyph} size={18} />{label}
-				</label>
-			{/each}
-		</div>
-	</div>
-	<label class="pref switch phone-only">
+	<label class="pref switch">
 		<span>
 			<span class="label">Show setup tools here</span>
 			<span class="muted">The “Today is” day-type chips on Routines, plus Members and Schedule above.</span>
@@ -250,9 +224,6 @@
 		justify-content: space-between;
 		gap: 8px 16px;
 		padding: 10px 0;
-	}
-	.pref + .pref {
-		border-top: 1px solid var(--line);
 	}
 	.label {
 		display: block;

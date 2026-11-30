@@ -17,8 +17,8 @@ Phone sizes: titles 2.1rem, section heads 1.4rem, body 16–17px (17px in inputs
 not zoom).
 
 ## Colour
-Warm paper ground with saturated tones, not pastels. All tokens are in `src/lib/theme.css`, with
-a matching dark set.
+Warm paper ground with saturated tones, not pastels. All tokens are in `src/lib/theme.css`.
+Light only: there is no dark set, whatever the device setting (ADR-42).
 
 | Token | Light | Use |
 |---|---|---|
@@ -28,8 +28,7 @@ a matching dark set.
 | tones | tomato, teal, marigold (`sun`), plum, sky | `.tone-0`…`.tone-4` set `--tone`, `--tone-soft`, `--tone-ink` |
 
 Steps cycle the tones by position; children take marigold, then teal, plum, sky, tomato.
-Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page). Light or dark
-follows the phone (Auto) until Settings → This device pins one on that phone (`localStorage fh-theme`).
+Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page).
 
 ## Icons
 **Phosphor, duotone** (MIT, `@phosphor-icons/core` 2.1.1, dev dependency only).
