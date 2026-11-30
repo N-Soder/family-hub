@@ -202,6 +202,12 @@ Waiting on the owner:
     rose and tangerine, light and dark), never the same twice in a row (`tests/e2e/kid-view.spec.ts`).
     2026-11-27: the celebration stays up 30 s (was 6 s; a tap still closes it after 1.2 s), and the
     small star by "All done!" under the cards takes the same colour as the big one.
+    2026-11-30: the star keeps one colour per routine per day (undo, finish again or reload: same
+    colour); a new one differs from that child's last three. Remembered per tablet, not across
+    devices (`src/lib/star-colour.ts`, `tests/unit/star-colour.test.ts`).
+    Six colours now (sun, tomato, leaf, sky, plum, rose): tangerine and teal dropped as too close to
+    the others, rose made pinker. While up, the star has a breathing glow in its colour
+    (with reduced motion it only fades; the opening burst is hidden).
     Not yet: confirmed on the real iPad; feel of the hold; wake lock in the installed app.
 
 20. ✅ **Wall: side buttons instead of touch, Home and Lists only (ADR-28), built 2026-11-03.**

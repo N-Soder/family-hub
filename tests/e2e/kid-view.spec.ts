@@ -61,7 +61,7 @@ test('kid view: tap to tick, hold to undo, hold to leave', async ({ page }) => {
 	await expect(page).toHaveURL(/\/planner\/lists$/);
 });
 
-test('kid view: the "All done!" star gets a random colour, never the same twice in a row', async ({ page }) => {
+test('kid view: the "All done!" star keeps its colour when a routine is undone and finished again', async ({ page }) => {
 	await page.goto('/planner/login');
 	await page.getByLabel('PIN').fill(PIN);
 	await page.getByRole('button', { name: 'Unlock' }).click();
@@ -81,7 +81,7 @@ test('kid view: the "All done!" star gets a random colour, never the same twice 
 	const star = page.locator('.party .big');
 	await expect(star).toBeVisible();
 	const first = await star.getAttribute('style');
-	expect(first).toMatch(/--star: var\(--(sun|tomato|tangerine|leaf|teal|sky|plum|rose)\)/);
+	expect(first).toMatch(/--star: var\(--(sun|tomato|leaf|sky|plum|rose)\)/);
 
 	// Tap it away (past the guard against a stray tap), undo the last step, finish again.
 	const close = async () => {
@@ -93,13 +93,16 @@ test('kid view: the "All done!" star gets a random colour, never the same twice 
 	await toggle(n - 1);
 	await toggle(n - 1);
 	await expect(star).toBeVisible();
-	const second = await star.getAttribute('style');
-	expect(second).toMatch(/--star: var\(--/);
-	expect(second).not.toBe(first);
+	expect(await star.getAttribute('style')).toBe(first);
 
 	// Tapped away, the small star under the cards keeps the same colour.
 	await close();
 	const small = page.locator('.finished .small-star');
 	await expect(small).toBeVisible();
-	expect(await small.getAttribute('style')).toBe(second);
+	expect(await small.getAttribute('style')).toBe(first);
+
+	// Reloading keeps it too.
+	await page.reload();
+	await expect(small).toBeVisible();
+	await expect(small).toHaveAttribute('style', first!);
 });
