@@ -6,6 +6,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import { cue, releaseAudio, setSoundOn, soundOn, unlockAudio } from '$lib/kid-feedback';
 	import { KIDS_KEY } from '$lib/prefs';
+	import { starColourFor, type StarColour } from '$lib/star-colour';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 
@@ -46,13 +47,16 @@
 
 	let sound = $state(true);
 	let celebrate = $state(false);
-	// The big star's colour: a random pick each time, never the same twice in a row.
-	const STAR_COLOURS = ['sun', 'tomato', 'tangerine', 'leaf', 'teal', 'sky', 'plum', 'rose'];
-	let starColour = $state('sun');
-	const pickStarColour = () => {
-		const others = STAR_COLOURS.filter((c) => c !== starColour);
-		starColour = others[Math.floor(Math.random() * others.length)];
+	// Both "All done!" stars: one colour per routine per day (star-colour.ts). An effect, so it also
+	// holds for a routine that was already finished when the page opened.
+	const starStore = {
+		getItem: (k: string) => localStorage.getItem(k),
+		setItem: (k: string, v: string) => localStorage.setItem(k, v)
 	};
+	let starColour = $state<StarColour>('sun');
+	$effect(() => {
+		if (kid && routine && allDone) starColour = starColourFor(starStore, kid.id, routine.id);
+	});
 	let celebratedAt = 0;
 	// The same finger's click lands on the overlay as it opens; only later taps close it.
 	const closeParty = () => Date.now() - celebratedAt > 1200 && (celebrate = false);
@@ -69,7 +73,6 @@
 		const nowAllDone = done && steps.length > 0 && steps.every((s) => (s.id === stepId ? true : isDone(s)));
 		if (nowAllDone) {
 			cue('allDone', sound);
-			pickStarColour();
 			celebrate = true;
 			celebratedAt = Date.now();
 			clearTimeout(celebrateTimer);
@@ -339,7 +342,10 @@
 					<span class="fly tone-{st.t}" style:--a={`${st.a}deg`} style:--d={`${st.d}px`}><Glyph name="star" size={44} /></span>
 				{/each}
 			</span>
-			<span class="big" style:--star={`var(--${starColour})`}><Glyph name="star" size={150} /></span>
+			<span class="big" style:--star={`var(--${starColour})`}>
+				<span class="halo" aria-hidden="true"></span>
+				<Glyph name="star" size={150} />
+			</span>
 			<span class="yay">All done!</span>
 			<span class="sub">Great job, {kid?.name}!</span>
 		</button>
@@ -690,6 +696,45 @@
 		--glyph-bg-opacity: 0.5;
 		animation: bounce 0.9s cubic-bezier(0.3, 1.8, 0.5, 1);
 	}
+	/* While it stays up, a glow in the star's own colour slowly breathes behind it. Transform and
+	   opacity only, so it is cheap on a tablet. */
+	.big {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		place-items: center;
+	}
+	.halo {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		z-index: -1;
+		pointer-events: none;
+		width: 380px;
+		height: 380px;
+		margin: -190px;
+		border-radius: 50%;
+		background: radial-gradient(circle, color-mix(in srgb, var(--star) 45%, transparent), transparent 70%);
+		animation: breathe 4s ease-in-out infinite alternate;
+	}
+	@keyframes breathe {
+		from {
+			transform: scale(0.9);
+			opacity: 0.6;
+		}
+		to {
+			transform: scale(1.1);
+			opacity: 1;
+		}
+	}
+	@keyframes glow-fade {
+		from {
+			opacity: 0.35;
+		}
+		to {
+			opacity: 1;
+		}
+	}
 	.yay {
 		font-family: var(--serif);
 		font-variation-settings: 'SOFT' 100, 'WONK' 1;
@@ -742,10 +787,17 @@
 		.step.pop,
 		.step.wiggle,
 		.big,
-		.fly,
 		.party {
 			animation: none;
 			transition: none;
+		}
+		/* Without the burst's flight its stars would sit in a heap on the big one. */
+		.fly {
+			display: none;
+		}
+		/* Calmer: the glow only fades, nothing moves. */
+		.halo {
+			animation-name: glow-fade;
 		}
 	}
 </style>
