@@ -1,4 +1,4 @@
-// The Lists tab's first two sides (owner, 2026-11-25): Lists holds shopping and other lists,
+// The Lists and Tasks tabs (ADR-40, ADR-43): Lists holds shopping and other lists,
 // Tasks holds to-do lists and Coming up. A list's own page lives under its side.
 export type ListSide = 'lists' | 'tasks';
 

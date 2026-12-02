@@ -43,20 +43,24 @@ Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page).
   `--glyph-bg-opacity` (default 0.3). Step chips set the back layer to the step's tone.
 - Sizes on phones: 16–22 inline, 26 in step chips and tabs, 32 in the child avatar.
 
-## Planner navigation and lists (ADR-39, owner 2026-11-23)
-Applies to Lists, Notes, Gifts and any new Planner screen with an index and items.
-- **Switch:** the Lists tab has four sides, **Lists · Tasks · Notes · Gifts** (ADR-40): plain words, the active
+## Planner navigation and lists (ADR-39, ADR-43, owner 2026-11-23, 2026-12-02)
+Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index and items.
+- **Tabs:** Home · Lists · Tasks · Notes. Settings is a plain gear at the right of the header;
+  Routines and the calendar open from Home with a "‹ Home" back link.
+- **Switch:** the Notes tab has two sides, **Notes · Gifts**: plain words, the active
   one in ink with a single accent underline, a hairline under the row. No pill, no fill. It shows
-  on the three index pages only; the tab reopens the side last used on that phone.
-- **Index → page:** each side opens on an index; a row opens its own page with a "‹ Lists" back
+  on the two index pages only; the tab reopens the side last used on that phone.
+- **Index → page:** each tab opens on an index; a row opens its own page with a "‹ Lists" back
   link (accent text, no box). A page never shows the switch. Home's lines link straight to a page.
 - **Rows:** one card per group, one row per thing, hairlines between: tone icon, name, plain
-  count, grey chevron. Section labels are small uppercase muted text above a card. Sections
+  count, grey chevron. On the Lists and Tasks indexes the chevron is replaced by an accent +
+  after a hairline: it opens an add box under that row (the name still opens the list). Rare
+  actions (New list) go in the title's ⋯ menu. Section labels are small uppercase muted text above a card. Sections
   with nothing in them (Coming up) are left out, not shown empty.
 - **Counts** are plain muted tabular numerals. No badges, no coloured counts.
 - **Colour on icons only:** `.tone-N` colours the glyph, never the row or a container. Cards
   are the only raised surface.
-- **Add lives in the list:** the last row of the items card, an accent + and a borderless 17px
+- **Add lives in the list:** the last row of the items card (or the row's + on the index), an accent + and a borderless 17px
   input; Enter adds and keeps focus. No floating or sticky add bars, no round red buttons.
 - **Actions** (+, ⋯, Back, "+ Person", "New note") are plain icons or accent text, no circle or
   border. Every tap target is at least 44 px.

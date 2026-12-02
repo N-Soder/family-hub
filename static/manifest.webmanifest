@@ -17,6 +17,7 @@
 	],
 	"shortcuts": [
 		{ "name": "Lists", "url": "/planner/lists", "icons": [{ "src": "/icons/storybook-192.png", "sizes": "192x192" }] },
+		{ "name": "Tasks", "url": "/planner/tasks", "icons": [{ "src": "/icons/storybook-192.png", "sizes": "192x192" }] },
 		{ "name": "Notes", "url": "/planner/notes", "icons": [{ "src": "/icons/storybook-192.png", "sizes": "192x192" }] },
 		{ "name": "Routines", "url": "/planner/routines", "icons": [{ "src": "/icons/storybook-192.png", "sizes": "192x192" }] }
 	]

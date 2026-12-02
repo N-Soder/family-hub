@@ -152,6 +152,19 @@
 				{/if}
 			</ul>
 		</section>
+	{:else if s === 'now'}
+		<!-- No routine running or coming up: Routines is still one tap from Home (ADR-43). -->
+		<section class="card" aria-label="Routines">
+			<ul class="links">
+				<li>
+					<a href="/planner/routines" class="tone-2">
+						<span class="ico"><Glyph name="sun" size={20} /></span>
+						<span class="nm">Routines</span>
+						<span class="muted">Today's checklists</span>
+					</a>
+				</li>
+			</ul>
+		</section>
 	{:else if s === 'today'}
 		<section class="card" aria-labelledby="h-today">
 			<div class="head"><h2 id="h-today">Today</h2><a href="/planner/calendar">Calendar</a></div>
