@@ -38,7 +38,7 @@ import { shortDate } from '$lib/server/domain/repeat';
 import { publish } from '$lib/server/events';
 import { hub } from '$lib/server/hub';
 
-// Two sides of the Lists tab share this load and these actions (ADR-39, ADR-40): `/planner/lists`
+// The Lists and Tasks tabs share this load and these actions (ADR-39, ADR-40, ADR-43): `/planner/lists`
 // (shopping and other lists) and `/planner/tasks` (Coming up, then to-do lists). Each route has
 // two views: no `?list` is the index; `?list=<id>` is that list's own page, on its kind's side.
 // Forms on a list page post to `?list=<id>&/<action>`, so a plain (no-JS) post comes back to the

@@ -4,6 +4,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
+	import { sideOf } from '$lib/lists-side';
 	let { children } = $props();
 
 	// Offline (installed app, no signal): show the last saved copy read-only. Links become full
@@ -32,52 +33,55 @@
 			removeEventListener('submit', stopOfflineSubmit, true);
 		};
 	});
-	// The same four tabs on desktop (header) and phone (tab bar), ADR-38. Setup pages open from
-	// Settings; the calendar opens from Home; Lists, Tasks, Notes and Gifts share the Lists tab
-	// behind a switch (ADR-39, ADR-40).
-	const LISTS_SIDE = 'fh-lists-side';
+	// The same four tabs on desktop (header) and phone (tab bar), ADR-43: Home, Lists, Tasks and
+	// Notes. Routines and the calendar open from Home; Settings (and its setup pages) from the
+	// gear in the header. Notes and Gifts share the Notes tab behind a switch.
+	const NOTES_SIDE = 'fh-notes-side';
 	const SIDES = [
-		['lists', 'Lists'],
-		['tasks', 'Tasks'],
 		['notes', 'Notes'],
 		['gifts', 'Gifts']
 	] as const;
-	let listsHref = $state('/planner/lists');
+	let notesHref = $state('/planner/notes');
 	const tabs = $derived([
 		['/planner', 'Home', 'home'],
-		['/planner/routines', 'Routines', 'sun'],
-		[listsHref, 'Lists', 'list'],
-		['/planner/settings', 'Settings', 'settings']
+		['/planner/lists', 'Lists', 'cart'],
+		['/planner/tasks', 'Tasks', 'check'],
+		[notesHref, 'Notes', 'note']
 	]);
-	const setupPages = ['/planner/members', '/planner/schedule', '/planner/devices'];
+	const setupPages = ['/planner/settings', '/planner/members', '/planner/schedule', '/planner/devices'];
 	const under = (href: string) => page.url.pathname === href || page.url.pathname.startsWith(href + '/');
-	const inSetup = $derived(setupPages.some(under));
-	// Which side of the Lists tab this page is on, if any.
+	const inSettings = $derived(setupPages.some(under));
+	const inSetup = $derived(inSettings && !under('/planner/settings'));
+	// Which side of the Notes tab this page is on, if any.
 	const side = $derived(SIDES.find(([s]) => under(`/planner/${s}`))?.[0] ?? null);
-	// The switch shows on the three index pages only, not on a list, note or person.
-	const onIndex = $derived(side !== null && page.url.pathname === `/planner/${side}` && !page.url.searchParams.has('list'));
+	// The switch shows on the two index pages only, not on a note or a person.
+	const onIndex = $derived(side !== null && page.url.pathname === `/planner/${side}`);
+	// An item's page lives under /planner/lists; a to-do item belongs to the Tasks tab.
+	const itemKind = $derived(under('/planner/lists/item') ? (page.data as { list?: { kind: string } }).list?.kind : undefined);
 	const active = (href: string) =>
 		href === '/planner'
-			? page.url.pathname === '/planner' || under('/planner/calendar')
-			: href === '/planner/settings'
-				? under(href) || inSetup
-				: href === listsHref
-					? side !== null
-					: under(href);
-	// The Lists tab goes back to whichever side (lists, tasks, notes or gifts) this phone used last.
+			? page.url.pathname === '/planner' || under('/planner/calendar') || under('/planner/routines')
+			: href === notesHref
+				? side !== null
+				: href === '/planner/lists' && itemKind
+					? sideOf(itemKind) === 'lists'
+					: href === '/planner/tasks' && itemKind
+						? sideOf(itemKind) === 'tasks'
+						: under(href);
+	// The Notes tab goes back to whichever side (notes or gifts) this phone used last.
 	onMount(() => {
 		try {
-			const kept = localStorage.getItem(LISTS_SIDE);
-			if (SIDES.some(([s]) => s === kept)) listsHref = `/planner/${kept}`;
+			const kept = localStorage.getItem(NOTES_SIDE);
+			if (SIDES.some(([s]) => s === kept)) notesHref = `/planner/${kept}`;
 		} catch {
-			/* no storage: lists */
+			/* no storage: notes */
 		}
 	});
 	$effect(() => {
 		if (!side) return;
-		listsHref = `/planner/${side}`;
+		notesHref = `/planner/${side}`;
 		try {
-			localStorage.setItem(LISTS_SIDE, side);
+			localStorage.setItem(NOTES_SIDE, side);
 		} catch {
 			/* private mode: not remembered */
 		}
@@ -107,13 +111,14 @@
 					<a {href} class:on={active(href)} aria-current={active(href) ? 'page' : undefined}>{label}</a>
 				{/each}
 			</nav>
+			<a class="gear" class:on={inSettings} href="/planner/settings" aria-label="Settings" aria-current={inSettings ? 'page' : undefined}><Glyph name="settings" size={26} /></a>
 		{/if}
 	</header>
 	<main>
 		{#if inSetup}<BackLink href="/planner/settings" label="Settings" />{/if}
-		{#if under('/planner/calendar')}<BackLink href="/planner" label="Home" />{/if}
+		{#if under('/planner/calendar') || under('/planner/routines')}<BackLink href="/planner" label="Home" />{/if}
 		{#if onIndex}
-			<nav class="side" aria-label="Lists, tasks, notes and gifts">
+			<nav class="side" aria-label="Notes and gifts">
 				{#each SIDES as [s, label] (s)}
 					<a href={`/planner/${s}`} class:on={side === s} aria-current={side === s ? 'page' : undefined}>{label}</a>
 				{/each}
@@ -196,6 +201,21 @@
 		color: var(--ink);
 		border-bottom-color: var(--accent);
 	}
+	/* Settings: a plain gear at the right of the header, on every page (ADR-43). */
+	.gear {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin: -6px -10px -6px 0;
+		color: var(--muted);
+		--glyph-bg-opacity: 0.18;
+	}
+	.gear.on {
+		color: var(--accent-ink);
+		--glyph-bg: var(--accent);
+		--glyph-bg-opacity: 0.35;
+	}
 	.tabs {
 		display: none;
 	}
@@ -231,6 +251,9 @@
 		}
 		.links {
 			display: none;
+		}
+		.gear {
+			margin-left: auto;
 		}
 		.bar {
 			padding: max(10px, env(safe-area-inset-top)) 0 4px;

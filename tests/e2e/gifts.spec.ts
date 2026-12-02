@@ -14,8 +14,8 @@ test('gifts: ideas, bought, given and history', async ({ page }) => {
 	await page.getByRole('button', { name: 'Unlock' }).click();
 	await page.waitForURL('**/planner');
 
-	await page.goto('/planner/lists');
-	await page.getByRole('navigation', { name: 'Lists, tasks, notes and gifts' }).getByRole('link', { name: 'Gifts' }).click();
+	await page.goto('/planner/notes');
+	await page.getByRole('navigation', { name: 'Notes and gifts' }).getByRole('link', { name: 'Gifts' }).click();
 	await page.waitForURL('**/planner/gifts');
 	if (await page.getByRole('button', { name: 'Person' }).isVisible()) await page.getByRole('button', { name: 'Person' }).click();
 	await page.getByPlaceholder('e.g. Mum').fill(name);

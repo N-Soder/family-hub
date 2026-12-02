@@ -290,6 +290,10 @@ Waiting on the owner:
     choice and `fh-theme` removed; a device set to dark, or with dark stored, shows light. The "This
     device" card is phones only now. `tests/e2e/light-only.spec.ts`. The wall is unchanged (its
     page file loses the two unused theme glyphs). Not yet: seen on the family's phones and iPad.
+31. ✅ **Four tabs, add from the index (ADR-43), built 2026-12-02.** No migration. Tabs Home · Lists ·
+    Tasks · Notes (Notes · Gifts switch); Settings is the header gear; Routines opens from Home. Each
+    list row on the Lists and Tasks indexes has a + that adds to it; New list is under ⋯. Manifest
+    shortcuts gain Tasks. `tests/e2e/lists.spec.ts`. Not yet: tried on an iPhone as the installed app.
 
 ## Stage 2
 

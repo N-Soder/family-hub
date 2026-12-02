@@ -2,7 +2,7 @@
 	import BackLink from '$lib/components/BackLink.svelte';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { flushSync, onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { keep } from '$lib/enhance';
@@ -10,7 +10,7 @@
 	import ListFields from '$lib/components/ListFields.svelte';
 	import { byShop, readShopPick, saveShopPick } from '$lib/shop-filter';
 	import type { ActionData, PageData } from '../../routes/planner/lists/$types';
-	// Shared by the Lists and Tasks sides (ADR-40); `data.side` says which.
+	// Shared by the Lists and Tasks tabs (ADR-40, ADR-43); `data.side` says which.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const sideName = $derived(data.side === 'tasks' ? 'Tasks' : 'Lists');
 	// New lists default to this side's kind.
@@ -28,8 +28,15 @@
 	const act = (name: string) => (list ? `?list=${list.id}&/${name}` : `?/${name}`);
 	let menu = $state(false); // the ⋯ panel: list settings, clear, delete
 	let editing = $state(false); // rename / reorder / delete items
-	let creating = $state(false); // the + on the index: new list
+	let creating = $state(false); // ⋯ → New list on the index
+	let indexMenu = $state(false); // the ⋯ on the index
+	let addingTo = $state<number | null>(null); // the list whose + is open on the index
 	let addInput: HTMLInputElement | undefined = $state();
+	// Open or close a list's add box on the index. Focus in the same tap so iOS shows the keyboard.
+	function toggleAdd(id: number) {
+		flushSync(() => (addingTo = addingTo === id ? null : id));
+		if (addingTo === id) addInput?.focus();
+	}
 
 	// Shops (ADR-41): lists on the Lists side only. Picking one hides items tied to another shop.
 	const shops = $derived(data.detail?.shops ?? []);
@@ -52,7 +59,8 @@
 	$effect(() => {
 		if (list?.id !== shownId) {
 			shownId = list?.id ?? null;
-			menu = editing = creating = peek = false;
+			menu = editing = creating = indexMenu = peek = false;
+			addingTo = null;
 			shopPick = list ? readShopPick(globalThis.localStorage, list.id, shops.map((s) => s.id)) : null;
 		}
 	});
@@ -367,8 +375,16 @@
 {:else}
 	<div class="head">
 		<h1>{sideName}</h1>
-		<button class="plain plus" onclick={() => (creating = !creating)} aria-expanded={creating} aria-label="New list"><Glyph name="plus" size={26} /></button>
+		<button class="plain" onclick={() => (indexMenu = !indexMenu)} aria-expanded={indexMenu} aria-label={`${sideName} options`}><Glyph name="more" size={26} /></button>
 	</div>
+
+	{#if indexMenu}
+		<div class="card menu">
+			<div class="row">
+				<button class="ghost" onclick={() => ((creating = true), (indexMenu = false))}><Glyph name="plus" size={16} /> New list</button>
+			</div>
+		</div>
+	{/if}
 
 	{#if creating || !data.lists.length}
 		<form class="card new" method="POST" action="?/newList" use:enhance>
@@ -402,16 +418,41 @@
 		<h2 class="label" id="h-all">{data.side === 'tasks' ? 'To-do lists' : 'All lists'}</h2>
 		<ul class="index card" aria-labelledby="h-all">
 			{#each data.lists as l, li (l.id)}
-				<li>
+				<!-- The name opens the list; the + adds to it from here (ADR-43). -->
+				<li class="list-row">
 					<a href={`?list=${l.id}`} class="tone-{li % 5}">
 						<Glyph name={l.icon} size={24} />
 						<span class="name">{l.name}</span>
 						{#if l.open}<span class="n">{l.open}</span>{/if}
-						<span class="go"><Glyph name="back" size={18} /></span>
 					</a>
+					<button
+						class="plain plus"
+						onclick={() => toggleAdd(l.id)}
+						aria-expanded={addingTo === l.id}
+						aria-label={`Add to ${l.name}`}><Glyph name="plus" size={24} /></button
+					>
 				</li>
+				{#if addingTo === l.id}
+					<li class="quick-add">
+						<form class="add" method="POST" action="?/add" use:enhance={add}>
+							<input type="hidden" name="listId" value={l.id} />
+							<input
+								bind:this={addInput}
+								name="title"
+								placeholder={`Add to ${l.name}`}
+								aria-label={`New item for ${l.name}`}
+								maxlength="80"
+								autocomplete="off"
+								autocapitalize="sentences"
+								enterkeyhint="done"
+								required
+							/>
+						</form>
+					</li>
+				{/if}
 			{/each}
 		</ul>
+		{#if form?.errors?.title}<p class="error">{form.errors.title}</p>{/if}
 	{/if}
 {/if}
 
@@ -500,11 +541,26 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
-	.go {
-		display: grid;
-		transform: rotate(180deg);
-		color: var(--line-strong);
-		--glyph-bg-opacity: 0;
+	/* Index row: the name opens the list, the + after a hairline adds to it (ADR-43). */
+	.index .list-row {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.index .list-row a {
+		flex: 1;
+		min-width: 0;
+	}
+	.index .list-row .plus {
+		border-left: 1px solid var(--line);
+		border-radius: 0;
+		margin-right: -10px;
+	}
+	.index .quick-add {
+		padding-left: 38px;
+	}
+	.index .quick-add form {
+		display: flex;
 	}
 	.small {
 		padding: 7px 16px;

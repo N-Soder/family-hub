@@ -15,6 +15,7 @@ test('list shops: add shops, tag an item, filter with the switch', async ({ page
 	await page.waitForURL('**/planner');
 
 	await page.goto('/planner/lists');
+	await page.getByRole('button', { name: 'Lists options' }).click();
 	await page.getByRole('button', { name: 'New list' }).click();
 	await page.getByPlaceholder('e.g. Bunnings').fill(name);
 	await page.getByRole('button', { name: 'Create' }).click();
