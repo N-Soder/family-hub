@@ -29,7 +29,7 @@ for the kids. No cloud, no subscription.
   Tap to tick, hold to undo, with sounds; a grown-up holds a button to leave.
 - **Planner** (phones, PWA): routines with day types (daycare, home, swimming…) that change
   which steps appear, a baby's day plan with nap timers, shared lists with due dates and
-  repeats, notes, a gift tracker, and the family calendar.
+  repeats, notes, a gift tracker, and the family calendar by week or month, with search.
 - **Board** (any spare screen): a browser view of the same day, paired once per browser.
 - **Calendar**: read from the ICS feeds Tesserae already downloads. An event titled with a
   day type ("Daycare", "Ari: Home") sets that day for the family or one child.
@@ -94,7 +94,7 @@ src/lib/server/domain/      routines, day types, lists, calendar, wall render pa
 src/lib/server/tesserae/    client, page builder, widget packager, bootstrap, repaint rule
 src/lib/server/sim/         fake always-on E1003 (framebuffer + PNG)
 src/routes/api/             render JSON, button webhooks, SSE events; /healthz
-src/routes/planner/         Planner PWA (Home, Routines, Lists, Settings, kid view)
+src/routes/planner/         Planner PWA (Home, Calendar, Lists, Tasks, Notes, Routines, kid view)
 src/routes/board/           Board
 src/routes/sim/             simulator
 tesserae/widget/family_hub/ Tesserae widget (data source)

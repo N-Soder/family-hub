@@ -45,9 +45,13 @@ Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page).
 
 ## Planner navigation and lists (ADR-39, ADR-43, owner 2026-11-23, 2026-12-02)
 Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index and items.
-- **Tabs:** Home · Lists · Tasks · Notes. Settings is a plain gear at the right of the header;
-  Routines and the calendar open from Home with a "‹ Home" back link.
-- **Switch:** the Notes tab has two sides, **Notes · Gifts**: plain words, the active
+- **Tabs:** Home · Calendar · Lists · Tasks · Notes (five is the most). Settings is a plain gear
+  at the right of the header; Routines opens from Home with a "‹ Home" back link.
+- **Calendar (ADR-45):** the same plain-word switch, **Week · Month**; search is a plain icon
+  beside the title. ‹ range › steps through, with **Today** only when away from it. Day types are
+  tone pills (`Ari · Daycare`), short tone codes in the month grid with a key under it. No hour
+  grid.
+- **Switch:** the Notes tab has two sides, **Notes · Gifts** (Calendar's is Week · Month): plain words, the active
   one in ink with a single accent underline, a hairline under the row. No pill, no fill. It shows
   on the two index pages only; the tab reopens the side last used on that phone.
 - **Lists and Tasks open the list (ADR-44):** no index. The tab shows its first list; the title

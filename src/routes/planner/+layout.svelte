@@ -33,9 +33,9 @@
 			removeEventListener('submit', stopOfflineSubmit, true);
 		};
 	});
-	// The same four tabs on desktop (header) and phone (tab bar), ADR-43: Home, Lists, Tasks and
-	// Notes. Routines and the calendar open from Home; Settings (and its setup pages) from the
-	// gear in the header. Notes and Gifts share the Notes tab behind a switch.
+	// The same five tabs on desktop (header) and phone (tab bar), ADR-45: Home, Calendar, Lists,
+	// Tasks and Notes. Routines opens from Home; Settings (and its setup pages) from the gear in
+	// the header. Notes and Gifts share the Notes tab behind a switch.
 	const NOTES_SIDE = 'fh-notes-side';
 	const SIDES = [
 		['notes', 'Notes'],
@@ -44,6 +44,7 @@
 	let notesHref = $state('/planner/notes');
 	const tabs = $derived([
 		['/planner', 'Home', 'home'],
+		['/planner/calendar', 'Calendar', 'calendar'],
 		['/planner/lists', 'Lists', 'cart'],
 		['/planner/tasks', 'Tasks', 'check'],
 		[notesHref, 'Notes', 'note']
@@ -60,7 +61,7 @@
 	const itemKind = $derived(under('/planner/lists/item') ? (page.data as { list?: { kind: string } }).list?.kind : undefined);
 	const active = (href: string) =>
 		href === '/planner'
-			? page.url.pathname === '/planner' || under('/planner/calendar') || under('/planner/routines')
+			? page.url.pathname === '/planner' || under('/planner/routines')
 			: href === notesHref
 				? side !== null
 				: href === '/planner/lists' && itemKind
@@ -116,7 +117,8 @@
 	</header>
 	<main>
 		{#if inSetup}<BackLink href="/planner/settings" label="Settings" />{/if}
-		{#if under('/planner/calendar') || under('/planner/routines')}<BackLink href="/planner" label="Home" />{/if}
+		{#if under('/planner/routines')}<BackLink href="/planner" label="Home" />{/if}
+		{#if under('/planner/calendar/search')}<BackLink href="/planner/calendar" label="Calendar" />{/if}
 		{#if onIndex}
 			<nav class="side" aria-label="Notes and gifts">
 				{#each SIDES as [s, label] (s)}
@@ -264,7 +266,7 @@
 		}
 		.tabs {
 			display: grid;
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+			grid-template-columns: repeat(5, minmax(0, 1fr));
 			position: fixed;
 			left: 0;
 			right: 0;

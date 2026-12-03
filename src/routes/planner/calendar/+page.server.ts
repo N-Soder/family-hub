@@ -1,17 +1,12 @@
 import type { PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
-import { members } from '$lib/server/planner';
 import { env } from '$lib/server/env';
-import { calendarView } from '$lib/server/domain/calendar';
+import { calendarQuery, monthPage, weekPage } from '$lib/server/domain/calendar-page';
 
-// The wall's calendar on the phone: Today and Coming up (ADR-19, read from Tesserae's feeds).
-export const load: PageServerLoad = () => {
-	const now = new Date();
-	const tz = env().TZ_HOUSEHOLD;
-	return {
-		calendar: calendarView(env().CALENDAR_DIR, tz, now),
-		// Events from a calendar named after a member carry that member's glyph, as on the wall.
-		people: members(db()).map((m) => ({ name: m.name, icon: m.icon })),
-		dateLabel: new Intl.DateTimeFormat('en-AU', { weekday: 'long', day: 'numeric', month: 'long', timeZone: tz }).format(now)
-	};
+// The Calendar tab (ADR-45): a week (default) or a month of the wall's calendars (ADR-19), with
+// each child's day type. Read only.
+export const load: PageServerLoad = ({ url }) => {
+	const { view, date } = calendarQuery.parse(Object.fromEntries(url.searchParams));
+	const opts = { dir: env().CALENDAR_DIR, tz: env().TZ_HOUSEHOLD, date };
+	return view === 'month' ? { view: 'month' as const, month: monthPage(db(), opts) } : { view: 'week' as const, week: weekPage(db(), opts) };
 };

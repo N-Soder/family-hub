@@ -65,6 +65,7 @@ const UI: Record<string, string | [string, 'bold']> = {
 	more: ['dots-three', 'bold'],
 	list: 'list-checks',
 	calendar: 'calendar-dots',
+	search: 'magnifying-glass',
 	family: 'users-three',
 	settings: 'sliders-horizontal',
 	devices: 'device-tablet',
