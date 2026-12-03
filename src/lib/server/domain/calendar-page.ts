@@ -14,10 +14,11 @@ export const SEARCH_YEARS_AHEAD = 2;
 export const SEARCH_MIN = 2;
 export const SEARCH_UPCOMING = 10;
 export const SEARCH_PAST = 30;
+export const SEARCH_PAST_MAX = 1000;
 
 const isoDate = z
 	.string()
-	.regex(/^20\d{2}-\d{2}-\d{2}$/)
+	.regex(/^[1-9]\d{3}-\d{2}-\d{2}$/)
 	.refine((s) => !Number.isNaN(Date.parse(`${s}T00:00:00Z`)) && addDays(s, 0) === s);
 
 /** `?view=month&date=2026-12-14`; anything odd falls back to this week. */
@@ -28,7 +29,7 @@ export const calendarQuery = z.object({
 /** `?q=dentist&n=60` (`n` = how many past results to show). */
 export const searchQuery = z.object({
 	q: z.string().trim().max(100).catch(''),
-	n: z.coerce.number().int().min(SEARCH_PAST).max(1000).catch(SEARCH_PAST)
+	n: z.coerce.number().int().min(SEARCH_PAST).catch(SEARCH_PAST).transform((n) => Math.min(n, SEARCH_PAST_MAX))
 });
 
 export type Who = { name: string; icon: string; tone: number };
@@ -42,7 +43,7 @@ export type WeekPage = Base & { days: PageDay[] };
 export type MonthPage = Base & {
 	cells: Array<PageDay & { inMonth: boolean }>;
 	day: PageDay;
-	kids: string[];
+	kids: Array<{ id: number; name: string }>;
 	codes: Array<{ code: string; name: string; tone: number }>;
 };
 
@@ -73,15 +74,18 @@ function addMonths(date: string, n: number): string {
 	return d.toISOString().slice(0, 10);
 }
 
-/** The shortest prefix of each day type's name that tells it apart from the others (up to 3). */
+/** The shortest distinct prefix, with a numbered suffix when three letters are shared. */
 export function dayTypeCodes(names: string[]): string[] {
-	const cut = (s: string, n: number) => {
-		const t = s.trim().slice(0, n);
-		return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase();
-	};
-	return names.map((name, i) => {
-		for (let n = 1; n < 3; n++) if (!names.some((o, j) => j !== i && cut(o, n) === cut(name, n))) return cut(name, n);
-		return cut(name, 3);
+	const prefixes = names.map((name) => Array.from(name.trim().toLowerCase()));
+	const used = new Set<string>();
+	return prefixes.map((letters, i) => {
+		const prefix = (length: number) => letters.slice(0, length).join('');
+		const length = [1, 2].find((n) => !prefixes.some((other, j) => j !== i && other.slice(0, n).join('') === prefix(n))) ?? 3;
+		const base = prefix(length);
+		let code = base.charAt(0).toUpperCase() + base.slice(1);
+		for (let n = 2; used.has(code); n++) code = `${base.slice(0, 2).toUpperCase()}${n}`;
+		used.add(code);
+		return code;
 	});
 }
 
@@ -115,12 +119,11 @@ function unique(list: Instance[]): Instance[] {
  * Past days show only what is on record (the generated routine, a stored pick or a calendar
  * entry): the weekly pattern may have changed since.
  */
-function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: boolean; error: string | null; days: PageDay[]; kids: string[] } {
+function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: boolean; error: string | null; days: PageDay[]; kids: MonthPage['kids'] } {
 	const tz = opts.tz ?? DEFAULT_TZ;
 	const now = opts.now ?? new Date();
 	const today = localParts(now, tz).date;
-	// A day wider on each side: all-day events are parsed in the server's zone, not the household's.
-	const cal = calendarInstances(opts.dir, tz, addDays(from, -1), addDays(to, 1));
+	const cal = calendarInstances(opts.dir, tz, from, to);
 	const { all, kids, who } = people(db);
 	const dt = types(db);
 	const fromCalendar = new Map(calendarDays(cal.list, from, to, all, dt.rows).map((d) => [`${d.memberId}|${d.date}`, d.dayTypeId]));
@@ -138,6 +141,7 @@ function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: bool
 		.from(occurrence)
 		.innerJoin(routineTemplate, eq(routineTemplate.id, occurrence.templateId))
 		.where(and(gte(occurrence.localDate, from), lte(occurrence.localDate, to)))
+		.orderBy(occurrence.generatedAt, occurrence.id)
 		.all())
 		if (g.dayTypeId !== null) generated.set(`${g.memberId}|${g.date}`, g.dayTypeId);
 	const pattern = new Map(db.select().from(weeklyPattern).all().map((p) => [`${p.memberId}|${p.weekday}`, p.dayTypeId]));
@@ -148,8 +152,8 @@ function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: bool
 		if (date < today) return generated.get(k) ?? stored?.dayTypeId ?? fromCalendar.get(k);
 		if (stored?.source === 'admin') return stored.dayTypeId;
 		// A feed that failed to load keeps the last synced calendar day.
-		const synced = cal.error ? stored?.dayTypeId : undefined;
-		return fromCalendar.get(k) ?? synced ?? (date === today ? generated.get(k) : undefined) ?? pattern.get(`${memberId}|${weekdayOf(date)}`);
+		const synced = cal.error || !cal.connected ? stored?.dayTypeId : undefined;
+		return synced ?? fromCalendar.get(k) ?? pattern.get(`${memberId}|${weekdayOf(date)}`) ?? (date === today ? generated.get(k) : undefined);
 	};
 
 	const time = clock(tz);
@@ -187,7 +191,7 @@ function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: bool
 			events
 		});
 	}
-	return { connected: cal.connected, error: cal.error, days, kids: kids.map((k) => k.name) };
+	return { connected: cal.connected, error: cal.error, days, kids: kids.map(({ id, name }) => ({ id, name })) };
 }
 
 /** "7 – 13 Dec", "30 Nov – 6 Dec", with the year when it is not this one. */
@@ -228,7 +232,7 @@ export function monthPage(db: DB, opts: Opts & { date?: string } = {}): MonthPag
 	const last = addDays(addMonths(first, 1), -1);
 	const got = daysIn(db, opts, mondayOf(first), addDays(mondayOf(last), 6));
 	const step = (n: number) => (addMonths(first, n) === monthStart(today) ? today : addMonths(first, n));
-	const used = new Map(got.days.flatMap((d) => d.cover).map((c) => [c.dayType, { code: c.code, name: c.dayType, tone: c.tone }]));
+	const used = new Map(got.days.flatMap((d) => d.cover).map((c) => [c.code, { code: c.code, name: c.dayType, tone: c.tone }]));
 	return {
 		connected: got.connected,
 		error: got.error,
@@ -256,24 +260,30 @@ export function searchPage(db: DB, opts: Opts & { q: string; pastLimit?: number 
 	const words = q.toLowerCase().split(/\s+/).filter(Boolean);
 	const none = { q, upcoming: [], upcomingMore: 0, past: [], pastMore: 0 };
 	const year = Number(today.slice(0, 4));
+	const anniversary = (offset: number) => {
+		const month = Number(today.slice(5, 7));
+		const lastDay = new Date(Date.UTC(year + offset, month, 0)).getUTCDate();
+		const day = Math.min(Number(today.slice(8)), lastDay);
+		return `${year + offset}-${today.slice(5, 7)}-${String(day).padStart(2, '0')}`;
+	};
 	const searching = q.length >= SEARCH_MIN;
 	const cal = calendarInstances(
 		opts.dir,
 		tz,
-		searching ? `${year - SEARCH_YEARS_BACK}-01-01` : today,
-		searching ? `${year + SEARCH_YEARS_AHEAD}-12-31` : today
+		searching ? anniversary(-SEARCH_YEARS_BACK) : today,
+		searching ? anniversary(SEARCH_YEARS_AHEAD) : today
 	);
 	if (!cal.connected || !searching) return { connected: cal.connected, error: cal.error, ...none };
 
 	const found = unique(
 		cal.list.filter((i) => {
-			const text = `${i.title} ${i.location ?? ''} ${i.feed}`.toLowerCase();
+			const text = `${i.title} ${i.fullLocation ?? i.location ?? ''} ${i.feed}`.toLowerCase();
 			return words.every((w) => text.includes(w));
 		})
 	);
 	const over = (i: Instance) => (i.allDay ? i.endDate < today : (i.end ?? i.start).getTime() <= now.getTime());
 	const ahead = found.filter((i) => !over(i)).sort((a, b) => a.startDate.localeCompare(b.startDate) || order(a, b));
-	const behind = found.filter(over).sort((a, b) => b.startDate.localeCompare(a.startDate) || order(a, b));
+	const behind = found.filter(over).sort((a, b) => b.startDate.localeCompare(a.startDate) || b.start.getTime() - a.start.getTime());
 
 	const { who } = people(db);
 	const time = clock(tz);

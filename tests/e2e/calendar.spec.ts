@@ -43,6 +43,12 @@ test('calendar: week, back and forward, month, search', async ({ page }) => {
 	await page.waitForURL(/view=month/);
 	await expect(page.locator('a.cell.today')).toHaveAttribute('aria-current', 'date');
 	await expect(page.locator('section.chosen')).toContainText('Swim lessons');
+	const otherDay = page.locator('a.cell:not(.today):not(.out)').first();
+	const otherDate = (await otherDay.getAttribute('href'))!.split('date=')[1];
+	await otherDay.click();
+	await views.getByRole('link', { name: 'Week' }).click();
+	await expect(page.locator(`li.picked#d-${otherDate}`)).toBeVisible();
+	await views.getByRole('link', { name: 'Month' }).click();
 	await page.getByRole('link', { name: 'Next month' }).click();
 	await page.locator('a.cell:not(.out)').nth(14).click();
 	await expect(page.locator('a.cell:not(.out)').nth(14)).toHaveAttribute('aria-current', 'date');

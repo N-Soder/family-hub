@@ -20,8 +20,8 @@
 
 	const page = $derived(data.view === 'month' ? data.month : data.week);
 	const to = (view: 'week' | 'month', date: string) => (view === 'month' ? `/planner/calendar?view=month&date=${date}` : `/planner/calendar?date=${date}`);
-	// The switch keeps the date in view; this week / month needs none.
-	const sideHref = (view: 'week' | 'month') => (page.current ? (view === 'month' ? '/planner/calendar?view=month' : '/planner/calendar') : to(view, page.selected));
+	// The switch keeps the selected date in view.
+	const sideHref = (view: 'week' | 'month') => to(view, page.selected);
 	const todayHref = $derived(data.view === 'month' ? '/planner/calendar?view=month' : '/planner/calendar');
 	const dots = (n: number) => Array(Math.min(n, 3));
 </script>
@@ -55,7 +55,7 @@
 				aria-label={d.label}
 				class:today={d.today}
 				class:past={d.past && data.week.current}
-				class:picked={d.date === data.week.selected && !d.today && !data.week.current}
+				class:picked={d.date === data.week.selected && !d.today}
 			>
 				<CalendarDay day={d} />
 			</li>
@@ -77,15 +77,22 @@
 				data-sveltekit-noscroll
 			>
 				<b>{c.day}</b>
-				<span class="codes">{#each c.cover as x (x.memberId)}<i class="tone-{x.tone}">{x.code}</i>{/each}</span>
+				<span class="codes" aria-hidden="true">
+					{#if c.cover.length}
+						{#each data.month.kids as kid (kid.id)}
+							{@const x = c.cover.find((entry) => entry.memberId === kid.id)}
+							{#if x}<i class="tone-{x.tone}">{x.code}</i>{:else}<i>–</i>{/if}
+						{/each}
+					{/if}
+				</span>
 				<span class="dots">{#each dots(c.events.length) as _, j (j)}<i></i>{/each}</span>
 			</a>
 		{/each}
 	</div>
 	{#if data.month.codes.length}
 		<p class="key muted">
-			{#if data.month.kids.length > 1}<span>In order: {data.month.kids.join(', ')}.</span>{/if}
-			{#each data.month.codes as c (c.name)}<span><i class="tone-{c.tone}">{c.code}</i> {c.name}</span>{/each}
+			{#if data.month.kids.length > 1}<span>In order: {data.month.kids.map((kid) => kid.name).join(', ')}.</span>{/if}
+			{#each data.month.codes as c (c.code)}<span><i class="tone-{c.tone}">{c.code}</i> {c.name}</span>{/each}
 		</p>
 	{/if}
 	<section class="card chosen" aria-label={data.month.day.label}>

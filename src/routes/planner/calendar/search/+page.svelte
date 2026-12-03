@@ -52,8 +52,10 @@
 		<h2>{g.heading}</h2>
 		{@render hits(g.hits)}
 	{/each}
-	{#if s.pastMore}
-		<a class="older" href={`?q=${encodeURIComponent(s.q)}&n=${data.shown + 30}`} data-sveltekit-replacestate data-sveltekit-noscroll>Show older ({s.pastMore} more)</a>
+	{#if s.pastMore && data.nextLimit}
+		<a class="older" href={`?q=${encodeURIComponent(s.q)}&n=${data.nextLimit}`} data-sveltekit-replacestate data-sveltekit-noscroll>Show older ({s.pastMore} more)</a>
+	{:else if s.pastMore}
+		<p class="muted">Refine your search to find {s.pastMore} older matches.</p>
 	{/if}
 {/if}
 {#if s.connected && !short}<p class="muted small">Only what your calendars send: some send recent months only.</p>{/if}

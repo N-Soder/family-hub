@@ -172,7 +172,10 @@ See `docs/SPEC.md` §5 for the table list. Key invariants:
   household zone. Home takes today and tomorrow from it (`calendarView`).
 - Calendar tab (ADR-45): `domain/calendar-page.ts` builds the week, the month and the search from
   those instances. Each day carries every active child's day type: from today, an adult's pick,
-  then the calendar, then the weekly pattern; past days, only what is on record. State is in the
+  then the calendar, then the weekly pattern. A feed read failure retains saved calendar
+  overrides. Today's generated routine supplies a fallback where no other type resolves.
+  Past dates prefer the latest generated routine, then saved overrides and calendar entries.
+  Search shows up to 1,000 past matches and asks for a narrower query at the cap. State is in the
   address (`?view=month&date=`, `search?q=&n=`), parsed with Zod; no writes. Events from a
   calendar named after a member show that member's glyph.
 - Settings hub (ADR-22, 2026-11-01): `/planner/settings` links to the setup pages (Members,

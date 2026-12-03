@@ -13,7 +13,7 @@ npm run demo
 
 This starts a made-up household on http://localhost:5173: two children (Ari and Nora), a
 baby (Juno), two adults, morning and bedtime routines, a baby's day plan, lists with due
-dates and repeats, gift ideas, notes, and a week of calendar events. Dates are relative to
+dates and repeats, gift ideas, notes, and calendar events including past visits. Dates are relative to
 today, and every run starts fresh.
 
 - **Planner**: http://localhost:5173/planner, PIN `123456`. Best on a phone-sized window.

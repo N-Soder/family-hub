@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { seededDb, perth } from '../helpers';
 import { dayOverride, dayType, member, occurrence, routineTemplate } from '../../src/lib/server/db/schema';
 import type { DB } from '../../src/lib/server/db';
+import { syncCalendarDays } from '../../src/lib/server/domain/calendar-days';
 import { calendarQuery, dayTypeCodes, monthPage, searchPage, searchQuery, weekLabel, weekPage, SEARCH_PAST } from '../../src/lib/server/domain/calendar-page';
 
 // The Calendar tab (ADR-45). Seed: Ari, with Sunday-to-Saturday day types
@@ -97,6 +98,35 @@ describe('calendar week', () => {
 		expect(where(w.days, '2026-12-01')).toEqual(['Home']);
 	});
 
+	it('uses the weekly pattern before a generated fallback today and keeps saved calendar days on partial reads', () => {
+		const template = db.select().from(routineTemplate).where(eq(routineTemplate.memberId, ari)).get()!;
+		db.insert(occurrence).values({ templateId: template.id, localDate: '2026-12-03', dayTypeId: typeId('Swimming'), generatedAt: NOW.toISOString() }).run();
+		expect(where(weekPage(db, { tz: TZ, now: NOW }).days, '2026-12-03')).toEqual(['Home']);
+
+		const partial = feedDir([allDay('home', '20261203', '20261204', 'Ari: Home')]);
+		fs.writeFileSync(path.join(partial, 'feeds.json'), JSON.stringify({ feeds: [
+			{ id: 'fam', name: 'Family' }, { id: 'missing', name: 'Ari' }
+		] }));
+		db.insert(dayOverride).values({ memberId: ari, localDate: '2026-12-03', dayTypeId: typeId('Daycare'), source: 'calendar' }).run();
+		const w = weekPage(db, { dir: partial, tz: TZ, now: NOW });
+		expect(w.error).toContain('Ari');
+		expect(where(w.days, '2026-12-03')).toEqual(['Daycare']);
+		expect(titles(w.days, '2026-12-03')).toEqual(['Ari: Home']);
+		expect(syncCalendarDays(db, partial, TZ, '2026-12-03').changed).toEqual([]);
+	});
+
+	it('includes floating dates at both ends of a week across household time zones', () => {
+		const edge = feedDir([
+			allDay('first', '20261130', '20261201', 'First day'),
+			ev('last-repeat', ['DTSTART;VALUE=DATE:20261129', 'RRULE:FREQ=WEEKLY'], 'Last day')
+		]);
+		for (const tz of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+			const w = weekPage(db, { dir: edge, tz, now: NOW, date: '2026-12-03' });
+			expect(titles(w.days, '2026-11-30')).toEqual(['First day']);
+			expect(titles(w.days, '2026-12-06')).toEqual(['Last day']);
+		}
+	});
+
 	it('without a calendar the week still shows who is where from today', () => {
 		const w = weekPage(db, { tz: TZ, now: NOW });
 		expect(w.connected).toBe(false);
@@ -112,13 +142,14 @@ describe('calendar month', () => {
 		expect([m.cells[0].date, m.cells.at(-1)!.date, m.cells.length]).toEqual(['2026-11-30', '2027-01-03', 35]);
 		expect(m.cells.filter((c) => c.inMonth)).toHaveLength(31);
 		expect(m.day.events.map((e) => e.title)).toEqual(['Dentist (Ari)', 'Football']);
-		expect(m).toMatchObject({ prev: '2026-11-01', next: '2027-01-01', current: true, kids: ['Ari'] });
+		expect(m).toMatchObject({ prev: '2026-11-01', next: '2027-01-01', current: true, kids: [{ id: ari, name: 'Ari' }] });
 		expect(m.codes.map((c) => c.code).sort()).toEqual(['D', 'H', 'S']);
 		expect(monthPage(db, { dir, tz: TZ, now: NOW, date: '2027-01-09' }).prev).toBe('2026-12-03');
 	});
 
 	it('day type codes grow until they tell the names apart', () => {
 		expect(dayTypeCodes(['Home', 'Daycare', 'Swimming', 'school', 'Holiday'])).toEqual(['Hom', 'D', 'Sw', 'Sc', 'Hol']);
+		expect(new Set(dayTypeCodes(['Home', 'Homework', 'Home office', 'HO2'])).size).toBe(4);
 	});
 });
 
@@ -133,7 +164,7 @@ describe('calendar search', () => {
 	});
 
 	it('every word must match the title, place or calendar; ranges are labelled', () => {
-		expect(searchPage(db, { dir, tz: TZ, now: NOW, q: 'smile dentist' }).past.flatMap((g) => g.hits).map((h) => h.date)).toEqual(['2025-12-02']);
+		expect(searchPage(db, { dir, tz: TZ, now: NOW, q: 'perth dentist' }).past.flatMap((g) => g.hits).map((h) => h.date)).toEqual(['2025-12-02']);
 		expect(searchPage(db, { dir, tz: TZ, now: NOW, q: 'GRANDMA' }).upcoming[0].label).toBe('4 Dec – 6 Dec');
 		expect(searchPage(db, { dir, tz: TZ, now: NOW, q: 'zzz' })).toMatchObject({ upcoming: [], past: [] });
 	});
@@ -145,6 +176,18 @@ describe('calendar search', () => {
 		expect(s.past.flatMap((g) => g.hits)).toHaveLength(SEARCH_PAST);
 		expect(s.pastMore).toBe(48 - SEARCH_PAST); // Mondays 5 Jan to 30 Nov 2026
 		expect(searchPage(db, { dir, tz: TZ, now: NOW, q: 'football', pastLimit: 60 }).pastMore).toBe(0);
+	});
+
+	it('searches between the two household anniversaries, including both dates', () => {
+		const edges = feedDir([
+			allDay('too-old', '20161202', '20161203', 'Trip'),
+			allDay('oldest', '20161203', '20161204', 'Trip'),
+			allDay('latest', '20281203', '20281204', 'Trip'),
+			allDay('too-new', '20281204', '20281205', 'Trip')
+		]);
+		const s = searchPage(db, { dir: edges, tz: TZ, now: NOW, q: 'trip' });
+		expect(s.past.flatMap((group) => group.hits).map((h) => h.date)).toEqual(['2016-12-03']);
+		expect(s.upcoming.map((h) => h.date)).toEqual(['2028-12-03']);
 	});
 
 	it('one letter searches nothing; no calendar says so', () => {
@@ -160,6 +203,7 @@ describe('calendar addresses', () => {
 		for (const date of ['2026-02-30', '2026-13-01', 'yesterday', '0001-01-01']) expect(calendarQuery.parse({ view: 'year', date })).toEqual({ view: 'week', date: undefined });
 		expect(searchQuery.parse({ q: '  swim ', n: 'lots' })).toEqual({ q: 'swim', n: SEARCH_PAST });
 		expect(searchQuery.parse({ q: 'x'.repeat(200) }).q).toBe('');
+		expect(searchQuery.parse({ n: '1020' }).n).toBe(1000);
 	});
 
 	it('labels carry the year only when it is not this one', () => {

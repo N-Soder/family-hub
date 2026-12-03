@@ -299,9 +299,9 @@ Waiting on the owner:
     row; Tasks shows "Due on other lists" when there are other to-do lists with due items.
     `tests/unit/lists.test.ts` (Open first), `tests/e2e/lists.spec.ts`. Not yet: tried on an iPhone.
 33. ✅ **Calendar tab: week, month, search (ADR-45), built 2026-12-03.** No migration. Fifth tab.
-    Week (default) and month with each child's day type, back and forward without limit; search
-    10 years back and 2 ahead. Demo calendar has some history. The wall and the Board are
-    unchanged apart from the icon set gaining a search glyph (`wall.json` embeds it).
+    Week (default) and month with each child's day type, navigate back and forward; search
+    10 years back and 2 ahead. Demo calendar has some history. The shared icon set gained a search glyph, embedded in `wall.json`. Tesserae bootstrap
+    picks up the regenerated page through its existing template hash check.
     `tests/unit/calendar-page.test.ts`, `tests/e2e/calendar.spec.ts`. Not yet: deployed; tried on
     an iPhone; checked against the live feeds on Unraid; a CalDAV (iCloud) feed's short history.
     Later, if wanted: filter by person, jump to a month.
