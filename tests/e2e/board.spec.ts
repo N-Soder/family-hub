@@ -13,10 +13,9 @@ async function login(page: Page) {
 
 test('pair a screen, tick from the board, see it on the phone, unpair', async ({ browser, page }) => {
 	await login(page);
-	// The Lists index (ADR-39): the Shopping row opens the list.
+	// The Lists tab opens straight into Shopping, its first list (ADR-44).
 	await page.goto('/planner/lists');
-	await page.locator('.index a', { hasText: 'Shopping' }).click();
-	await page.waitForURL(/\?list=\d+$/);
+	await page.getByRole('heading', { name: 'Shopping', level: 1 }).waitFor();
 	const shopping = page.url();
 	const item = `Board apples ${Date.now() % 10000}`;
 	await page.getByLabel('New item').fill(item);

@@ -157,6 +157,12 @@ export function createList(db: DB, v: { name: string; kind: ListKind; icon: stri
 	return Number(db.insert(list).values({ ...v, sort, createdAt: now.toISOString() }).run().lastInsertRowid);
 }
 
+/** Put a list before every other one, so its tab opens it (ADR-44). False if it has gone. */
+export function openFirst(db: DB, id: number): boolean {
+	const min = db.select({ m: sql<number | null>`min(${list.sort})` }).from(list).get()?.m ?? 0;
+	return db.update(list).set({ sort: Number(min) - 1 }).where(eq(list.id, id)).run().changes > 0;
+}
+
 export function updateList(db: DB, id: number, v: { name: string; kind: ListKind; icon: string }): void {
 	db.update(list).set(v).where(eq(list.id, id)).run();
 }

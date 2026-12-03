@@ -294,6 +294,10 @@ Waiting on the owner:
     Tasks · Notes (Notes · Gifts switch); Settings is the header gear; Routines opens from Home. Each
     list row on the Lists and Tasks indexes has a + that adds to it; New list is under ⋯. Manifest
     shortcuts gain Tasks. `tests/e2e/lists.spec.ts`. Not yet: tried on an iPhone as the installed app.
+32. ✅ **Lists and Tasks open the list (ADR-44), built 2026-12-03.** No migration. No index: each tab
+    opens its first list; the title switches lists, holds New list and Open first; add is the top
+    row; Tasks shows "Due on other lists" when there are other to-do lists with due items.
+    `tests/unit/lists.test.ts` (Open first), `tests/e2e/lists.spec.ts`. Not yet: tried on an iPhone.
 
 ## Stage 2
 
