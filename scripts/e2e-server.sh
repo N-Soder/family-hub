@@ -5,6 +5,9 @@ set -e
 cd "$(dirname "$0")/.."
 export DATABASE_PATH=./data/e2e.db
 rm -f data/e2e.db data/e2e.db-wal data/e2e.db-shm
+# Calendar feeds: none unless a spec writes some here (calendar.spec.ts), and removes them after.
+export CALENDAR_DIR=./data/e2e-calendar
+rm -rf data/e2e-calendar
 export ADMIN_PIN=246810 PORT=4173 TZ_HOUSEHOLD=Australia/Perth
 if [ "$E2E_TESSERAE" = "1" ]; then
   set -a; . ./.env; set +a

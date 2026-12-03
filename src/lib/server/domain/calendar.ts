@@ -35,8 +35,14 @@ function parseFeed(file: string): VEvent[] {
 }
 
 /** YYYY-MM-DD of an instant in a zone. */
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 export function ymd(d: Date, tz: string): string {
-	return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+	let formatter = dateFormatters.get(tz);
+	if (!formatter) {
+		formatter = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+		dateFormatters.set(tz, formatter);
+	}
+	return formatter.format(d);
 }
 export function addDays(date: string, n: number): string {
 	const d = new Date(`${date}T00:00:00Z`);
@@ -65,9 +71,12 @@ export function shortLocation(s: unknown): string | null {
 
 const PROCESS_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-export type Instance = { title: string; allDay: boolean; startDate: string; endDate: string; start: Date; end: Date | null; location: string | null; feed: string };
+export type Instance = { title: string; allDay: boolean; startDate: string; endDate: string; start: Date; end: Date | null; location: string | null; fullLocation?: string; feed: string };
 
-function instances(dir: string, tz: string, from: Date, to: Date): { list: Instance[]; error: string | null } {
+function instances(dir: string, tz: string, first: string, last: string): { list: Instance[]; error: string | null } {
+	const timedRange = { from: startOf(first, tz), to: startOf(addDays(last, 1), tz) };
+	// node-ical expands DATE values against process-local dates. Give them their own range.
+	const dateRange = { from: new Date(`${first}T00:00:00`), to: new Date(`${last}T23:59:59.999`) };
 	const feedsFile = path.join(dir, 'feeds.json');
 	const raw = JSON.parse(fs.readFileSync(feedsFile, 'utf8')) as { feeds?: Feed[] } | Feed[];
 	const feeds = (Array.isArray(raw) ? raw : (raw.feeds ?? [])).filter((f) => f.enabled !== false);
@@ -75,16 +84,23 @@ function instances(dir: string, tz: string, from: Date, to: Date): { list: Insta
 	const errors: string[] = [];
 	for (const f of feeds) {
 		const file = path.join(dir, `feed_${f.id}.ics`);
-		if (!fs.existsSync(file)) continue;
+		if (!fs.existsSync(file)) {
+			errors.push(`${f.name}: waiting for the calendar file`);
+			continue;
+		}
 		try {
 			for (const ev of parseFeed(file)) {
-				for (const i of ical.expandRecurringEvent(ev, { from, to, expandOngoing: true })) {
+				const range = ev.datetype === 'date' || ev.start.dateOnly ? dateRange : timedRange;
+				for (const i of ical.expandRecurringEvent(ev, { ...range, expandOngoing: true })) {
 					const allDay = Boolean(i.isFullDay);
 					// All-day dates are calendar days; read them in the zone they were written in.
 					// Floating dates (no zone) are parsed as local midnight of this process.
 					const dayTz = allDay ? ((i.start as Date & { tz?: string }).tz ?? PROCESS_TZ) : tz;
 					const startDate = ymd(i.start, dayTz);
 					const endDate = i.end ? ymd(new Date(i.end.getTime() - (allDay ? 1 : 0)), dayTz) : startDate; // inclusive
+					if (allDay && (endDate < first || startDate > last)) continue;
+					const location = i.event?.location;
+					const fullLocation = typeof location === 'string' ? location : location?.val;
 					list.push({
 						title: cleanTitle(i.summary),
 						allDay,
@@ -92,7 +108,8 @@ function instances(dir: string, tz: string, from: Date, to: Date): { list: Insta
 						endDate,
 						start: i.start,
 						end: i.end ?? null,
-						location: shortLocation(i.event?.location),
+						location: shortLocation(fullLocation),
+						fullLocation,
 						feed: f.name
 					});
 				}
@@ -111,7 +128,7 @@ function instances(dir: string, tz: string, from: Date, to: Date): { list: Insta
 export function calendarInstances(dir: string | undefined, tz: string, from: string, to: string): { connected: boolean; error: string | null; list: Instance[] } {
 	if (!dir || !fs.existsSync(path.join(dir, 'feeds.json'))) return { connected: false, error: null, list: [] };
 	try {
-		const got = instances(dir, tz, startOf(from, tz), startOf(addDays(to, 1), tz));
+		const got = instances(dir, tz, from, to);
 		return { connected: true, ...got };
 	} catch (e) {
 		return { connected: true, error: (e as Error).message, list: [] };
@@ -136,7 +153,7 @@ export function calendarView(dir: string | undefined, tz: string, now = new Date
 	const last = addDays(today, days);
 	let got: ReturnType<typeof instances>;
 	try {
-		got = instances(dir, tz, startOf(today, tz), startOf(addDays(last, 1), tz));
+		got = instances(dir, tz, today, last);
 	} catch (e) {
 		return { connected: true, error: (e as Error).message, ...empty };
 	}

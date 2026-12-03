@@ -17,10 +17,10 @@ test('lists: tabs open the first list, add on top, switcher, Notes · Gifts swit
 	await page.getByRole('button', { name: 'Unlock' }).click();
 	await page.waitForURL('**/planner');
 
-	// Four tabs; Routines from Home and Settings from the gear.
+	// Five tabs; Routines from Home and Settings from the gear.
 	const tabs = page.getByRole('navigation', { name: 'Planner', exact: true });
 	const sides = page.getByRole('navigation', { name: 'Notes and gifts' });
-	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Lists', 'Tasks', 'Notes']);
+	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Calendar', 'Lists', 'Tasks', 'Notes']);
 	// Routines opens from Home, with a way back.
 	await page.getByRole('link', { name: 'Routines' }).first().click();
 	await page.waitForURL(/\/planner\/routines$/);

@@ -25,7 +25,9 @@ Run: `npm test` (Vitest, ~3 s), `npm run check` (svelte-check, strict TS),
 | `tests/unit/gifts.test.ts` | Gifts (ADR-32): default occasion (birthday vs Christmas, today counts), people A–Z with counts and unique names, delete cascades, no duplicate open ideas, idea → bought fills the occasion and back keeps it, given history by occasion and the "gave before" notice, mark an occasion given, birthday and price form parsing |
 | `tests/unit/notes.test.ts` | Notes (ADR-37): new note at version 1, last edited first with a first-line preview, save bumps the version, an older version is refused with the current note, a repeated save is not a conflict, a deleted note is gone, only empty notes are dropped, save parsing (heading trimmed, text spacing kept, limits), "edited" labels |
 | `tests/unit/calendar-days.test.ts` | Calendar day types (ADR-29): title matching (child prefixes, feeds named after a child, "X day", near-misses ignored), family vs child precedence and ties, spans and timed events, sync writes/updates/removes calendar rows, admin picks kept and restored, a generated day regenerated with ticks kept, unreadable feed list leaves rows alone |
-| `tests/unit/calendar.test.ts` | Today tab calendar: Perth times, all-day first, past flagged, dedupe across calendars, short locations, weekly repeat with EXDATE, multi-day once in Coming up, disabled/broken feeds |
+| `tests/unit/calendar-page.test.ts` | Calendar tab (ADR-45): week and month ranges, multi-day on every day, years back, coverage precedence and past days from records only, day type events not listed twice, distinct day type codes, floating dates at range edges, partial feed reads, search order, matching and caps, odd addresses |
+| `tests/e2e/calendar.spec.ts` | Phone-sized: Calendar tab → week → previous week and Today → month, next month, tap a day → search finds past visits → a result opens its week → back |
+| `tests/unit/calendar.test.ts` | Calendar feed reader: Perth times, all-day first, past flagged, dedupe across calendars, short locations, weekly repeat with EXDATE, multi-day once in Coming up, disabled/broken feeds |
 | `tests/unit/cf-access.test.ts` | Cloudflare Access JWT: valid token → email; wrong audience/issuer, expired, not yet valid, wrong key, edited claims, alg none, garbage all rejected; key rotation; fails closed without keys |
 | `tests/unit/forms.test.ts` | Zod validation of Planner forms |
 | `tests/integration/api.test.ts` | render 401/403/200 + snapshot row, tap 401/403/409/empty/applied + push recorded, rate limit, migrations + idempotent seed; 400 for bad JSON and unknown steps; routine-step actions refuse another routine's step |
@@ -43,6 +45,10 @@ Run: `npm test` (Vitest, ~3 s), `npm run check` (svelte-check, strict TS),
 | `tests/e2e/lists.spec.ts` | Phone-sized (ADR-39, ADR-40): Lists tab → index with the switch, no Coming up while nothing is due → `?view=coming` redirects to Tasks → Tasks side has no Shopping → + creates a to-do list (the default there) on Tasks, which opens on its own page without the switch → add from the last row (Enter keeps focus) → flag one Now → back link → Coming up shows it, ticking it there hides the section → index row opens the list with the ticked row still in place → untick keeps its place, tick again → a repeating item's Mark done returns to the list with Undo → an old Lists-side link to it redirects to Tasks → switch to Gifts, the Lists tab reopens Gifts (also after a reload), then Notes → delete the list |
 | `tests/e2e/notes.spec.ts` | Phone-sized: Lists tab → Notes switch → New note → type → saves on its own → still there after a reload → a second phone follows a save live → second phone offline types, first phone saves, back online the second is refused and shows both → Use mine instead → list preview → an untouched new note is not kept → delete needs the box ticked |
 | `tests/e2e/sim-flow.spec.ts` | Planner adds an all-day routine → `/sim` opens Routines, taps a step → Planner shows it done → next render JSON done; via Tesserae it also checks the glass pixels |
+
+Calendar search expansion on the dev Mac took 91 ms on first read and 37–75 ms on five
+warm reads of a synthetic 830-event feed with 30 weekly series (5,327 instances in 12 years).
+This measures the feed reader, including parsing on first read.
 
 Planned list (kept for reference):
 

@@ -127,7 +127,11 @@ export function writeDemoCalendar(dir: string, opts: { now?: Date; tz: string })
 		ev('grandma', allDay(3, 2), 'Grandma staying'),
 		ev('party', [...at(5, '1400', '1600'), 'LOCATION:Community hall'], 'Mila’s 5th birthday party'),
 		ev('market', at(6, '0800', '0930'), 'Farmers market'),
-		ev('concert', at(11, '1800', '1930'), 'End of year concert')
+		ev('concert', at(11, '1800', '1930'), 'End of year concert'),
+		// Further back, so the Calendar tab's weeks and search have a history.
+		ev('dentist-then', at(-176, '1400', '1445'), 'Dentist (Nora)'),
+		ev('dentist-before', at(-365, '1030', '1115'), 'Dentist (Ari)'),
+		ev('camping', allDay(-40, 3), 'Camping weekend')
 	]);
 	const nora = ics([ev('ballet', at(0, '1630', '1715'), 'Ballet'), ev('ballet2', at(3, '1630', '1715'), 'Ballet')]);
 	fs.mkdirSync(dir, { recursive: true });
