@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-// Lists and Tasks (ADR-39, ADR-40, ADR-43), phone-sized: each is its own tab; index rows open a
-// list on its own page with a back link, or add to it from the row's +; New list is under ⋯;
-// items are added from the list's last row; Coming up shows only when something is due. Notes and
+// Lists and Tasks (ADR-40, ADR-43, ADR-44), phone-sized: each is its own tab and opens straight
+// into its first list, add box on top; the title switches lists, makes new ones and picks which
+// opens first; due and Now items lead the list. Notes and
 // Gifts share the Notes tab, which reopens the side last used; Settings is the header's gear and
 // Routines opens from Home.
 const PIN = process.env.E2E_PIN ?? '246810';
@@ -10,14 +10,14 @@ const SHOTS = process.env.E2E_SHOTS;
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('lists: tabs, index + add, list page, Coming up, Notes · Gifts switch', async ({ page }) => {
+test('lists: tabs open the first list, add on top, switcher, Notes · Gifts switch', async ({ page }) => {
 	const name = `Jobs ${Math.random().toString(36).slice(2, 6)}`;
 	await page.goto('/planner/login');
 	await page.getByLabel('PIN').fill(PIN);
 	await page.getByRole('button', { name: 'Unlock' }).click();
 	await page.waitForURL('**/planner');
 
-	// The index: switch, title, no Coming up while nothing is due, one row per list.
+	// Four tabs; Routines from Home and Settings from the gear.
 	const tabs = page.getByRole('navigation', { name: 'Planner', exact: true });
 	const sides = page.getByRole('navigation', { name: 'Notes and gifts' });
 	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Lists', 'Tasks', 'Notes']);
@@ -34,44 +34,56 @@ test('lists: tabs, index + add, list page, Coming up, Notes · Gifts switch', as
 	await page.waitForURL(/\/planner\/lists$/);
 	await expect(tabs.getByRole('link', { name: 'Lists' })).toHaveAttribute('aria-current', 'page');
 	await expect(sides).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'Lists', level: 1 })).toBeVisible();
-	await expect(page.getByRole('heading', { name: 'Coming up' })).toHaveCount(0);
-	await expect(page.getByRole('heading', { name: 'All lists' })).toBeVisible();
-	await expect(page.locator('.index a', { hasText: 'Shopping' })).toBeVisible();
 
-	// The row's + adds to that list from the index; Enter adds and keeps the box open.
-	const shopping = page.locator('.index a', { hasText: 'Shopping' });
-	const before = (await shopping.locator('.n').count()) ? Number(await shopping.locator('.n').textContent()) : 0;
-	await page.getByRole('button', { name: 'Add to Shopping' }).click();
-	const quick = page.getByLabel('New item for Shopping');
-	await expect(quick).toBeFocused();
+	// The Lists tab opens straight into its first list (ADR-44): no index, the add box on top.
+	await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible();
+	const items = page.locator('ul.items').first();
+	await expect(items.locator('li').first()).toHaveClass(/add-row/);
 	const milk = `Oat milk ${Math.random().toString(36).slice(2, 6)}`;
-	await quick.fill(milk);
-	await quick.press('Enter');
-	await expect(shopping.locator('.n')).toHaveText(String(before + 1));
-	await expect(quick).toHaveValue('');
-	await expect(quick).toBeFocused();
-	await page.getByRole('button', { name: 'Add to Shopping' }).click();
-	await expect(quick).toHaveCount(0);
-	await shopping.click();
-	await expect(page.getByText(milk)).toBeVisible();
+	const add = page.getByLabel('New item');
+	await add.fill(milk);
+	await add.press('Enter');
+	await expect(page.getByRole('button', { name: milk, exact: true })).toBeVisible();
+	await expect(add).toHaveValue('');
+	await expect(add).toBeFocused();
 	await page.getByRole('button', { name: milk, exact: true }).click(); // shopping: the whole row ticks
-	await page.goto('/planner/lists');
 
-	// Old Coming up links land on the Tasks index.
+	// The title switches lists and holds New list; Open first changes what the tab opens.
+	const camping = `Camping ${Math.random().toString(36).slice(2, 6)}`;
+	await page.getByRole('button', { name: 'Shopping', exact: true }).click();
+	const switcher = page.getByRole('list', { name: 'Lists: lists' });
+	await switcher.getByRole('button', { name: 'New list' }).click();
+	await page.getByPlaceholder('e.g. Bunnings').fill(camping);
+	await page.getByRole('button', { name: 'Create' }).click();
+	await page.waitForURL(/\/planner\/lists\?list=\d+$/);
+	const campingUrl = page.url();
+	await expect(page.getByRole('heading', { name: camping, level: 1 })).toBeVisible();
+	await tabs.getByRole('link', { name: 'Lists' }).click();
+	await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: 'Shopping', exact: true }).click();
+	await expect(switcher.getByText('opens first')).toBeVisible();
+	await switcher.getByRole('button', { name: `Open ${camping} first` }).click();
+	await expect(page.getByRole('status')).toHaveText('This list now opens first.');
+	await page.goto('/planner/lists');
+	await expect(page.getByRole('heading', { name: camping, level: 1 })).toBeVisible();
+	await page.getByRole('button', { name: camping, exact: true }).click();
+	await switcher.getByRole('button', { name: 'Open Shopping first' }).click();
+	await expect(page.getByRole('status')).toHaveText('This list now opens first.');
+	await page.goto(campingUrl);
+	await page.getByRole('button', { name: 'List options' }).click();
+	await page.locator('summary', { hasText: 'Delete list' }).click();
+	await page.getByLabel(/and everything on it/).check();
+	await page.getByRole('button', { name: 'Delete list' }).click();
+	await page.waitForURL(/\/planner\/lists$/);
+	await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible();
+
+	// Old Coming up links land on the Tasks tab.
 	await page.goto('/planner/lists?view=coming');
 	await expect(page).toHaveURL(/\/planner\/tasks$/);
-
-	// Tasks is its own tab: to-do lists and Coming up (ADR-40, ADR-43).
-	await tabs.getByRole('link', { name: 'Tasks' }).click();
-	await page.waitForURL(/\/planner\/tasks$/);
 	await expect(tabs.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
-	await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
-	await expect(page.locator('.index a', { hasText: 'Shopping' })).toHaveCount(0);
 
-	// ⋯ → New list opens the form (to-do by default here); a new list opens on its own page.
-	await page.getByRole('button', { name: 'Tasks options' }).click();
-	await page.getByRole('button', { name: 'New list' }).click();
+	// No to-do list yet: the Tasks tab offers to make one (to-do by default); it opens on its own page.
+	await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
 	await page.getByPlaceholder('e.g. House jobs').fill(name);
 	await expect(page.getByLabel('Kind')).toHaveValue('todo');
 	await page.getByRole('button', { name: 'Create' }).click();
@@ -80,47 +92,40 @@ test('lists: tabs, index + add, list page, Coming up, Notes · Gifts switch', as
 	await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
 	await expect(tabs.getByRole('link', { name: 'Tasks' })).toHaveAttribute('aria-current', 'page');
 
-	// Add from the last row: Enter adds, clears the box and keeps the keyboard up.
-	const add = page.getByLabel('New item');
-	await add.fill('Fix the gate');
-	await add.press('Enter');
+	// Add from the top row: Enter adds, clears the box and keeps the keyboard up.
+	const task = page.getByLabel('New item');
+	await task.fill('Fix the gate');
+	await task.press('Enter');
 	await expect(page.getByRole('link', { name: 'Fix the gate' })).toBeVisible();
-	await expect(add).toHaveValue('');
-	await expect(add).toBeFocused();
-	await add.fill('Oil the hinges');
-	await add.press('Enter');
+	await expect(task).toHaveValue('');
+	await expect(task).toBeFocused();
+	await task.fill('Oil the hinges');
+	await task.press('Enter');
 	await expect(page.getByRole('link', { name: 'Oil the hinges' })).toBeVisible();
 
-	// Flag one Now (edit mode), then the index shows it under Coming up.
+	// Flag the second one Now (edit mode): it moves to the top of the list.
 	await page.getByRole('button', { name: 'List options' }).click();
 	await page.getByRole('button', { name: 'Edit items' }).click();
-	await page.getByRole('button', { name: 'Flag Fix the gate Now' }).click();
-	await expect(page.getByRole('button', { name: 'Unflag Fix the gate Now' })).toBeVisible();
+	await page.getByRole('button', { name: 'Flag Oil the hinges Now' }).click();
+	await expect(page.getByRole('button', { name: 'Unflag Oil the hinges Now' })).toBeVisible();
 	await page.getByRole('button', { name: 'Done', exact: true }).click();
 	if (SHOTS) await page.screenshot({ path: `${SHOTS}/lists-list.png`, fullPage: true });
 
-	await page.locator('a.back', { hasText: 'Tasks' }).click();
+	// The Tasks tab opens this list, flagged item first.
+	await tabs.getByRole('link', { name: 'Home' }).click();
+	await tabs.getByRole('link', { name: 'Tasks' }).click();
 	await page.waitForURL(/\/planner\/tasks$/);
-	const coming = page.locator('ul[aria-labelledby="h-coming"]');
-	await expect(page.getByRole('heading', { name: 'Coming up' })).toBeVisible();
-	await expect(coming.getByText('Fix the gate')).toBeVisible();
-	await expect(page.locator('.index a', { hasText: name })).toContainText('2');
-	if (SHOTS) await page.screenshot({ path: `${SHOTS}/lists-index.png`, fullPage: true });
+	await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+	await expect(items.locator('a.item')).toHaveText([/Oil the hinges/, /Fix the gate/]);
 
-	// Ticking it there empties Coming up, so the section goes.
-	await coming.getByRole('button', { name: 'Mark Fix the gate done' }).click();
-	await expect(page.getByRole('heading', { name: 'Coming up' })).toHaveCount(0);
-
-	// The row opens the list. Just ticked, it stays in its row struck through; a tap puts it back
-	// in the same place, and ticking it again leaves it there for the grace.
-	await page.locator('.index a', { hasText: name }).click();
-	await expect(page).toHaveURL(listUrl);
-	const items = page.locator('ul.items').first();
+	// Just ticked, a one-off stays in its row struck through; a tap puts it back in the same
+	// place, and ticking it again leaves it there for the grace.
+	await page.getByRole('button', { name: 'Mark Fix the gate done' }).click();
 	await expect(items.locator('li.done')).toContainText('Fix the gate');
 	await expect(page.getByText(/^Ticked/)).toHaveCount(0);
 	await page.getByRole('button', { name: 'Put Fix the gate back on the list' }).click();
 	await expect(page.getByRole('button', { name: 'Mark Fix the gate done' })).toHaveAttribute('aria-pressed', 'false');
-	await expect(items.locator('a.item')).toHaveText([/Fix the gate/, /Oil the hinges/]);
+	await expect(items.locator('a.item')).toHaveText([/Oil the hinges/, /Fix the gate/]);
 	await page.getByRole('button', { name: 'Mark Fix the gate done' }).click();
 	await expect(page.getByRole('button', { name: 'Put Fix the gate back on the list' })).toHaveAttribute('aria-pressed', 'true');
 
@@ -161,5 +166,5 @@ test('lists: tabs, index + add, list page, Coming up, Notes · Gifts switch', as
 	await page.getByLabel(/and everything on it/).check();
 	await page.getByRole('button', { name: 'Delete list' }).click();
 	await page.waitForURL(/\/planner\/tasks$/);
-	await expect(page.locator('.index a', { hasText: name })).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
 });

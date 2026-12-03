@@ -50,17 +50,18 @@ Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index a
 - **Switch:** the Notes tab has two sides, **Notes · Gifts**: plain words, the active
   one in ink with a single accent underline, a hairline under the row. No pill, no fill. It shows
   on the two index pages only; the tab reopens the side last used on that phone.
-- **Index → page:** each tab opens on an index; a row opens its own page with a "‹ Lists" back
+- **Lists and Tasks open the list (ADR-44):** no index. The tab shows its first list; the title
+  with a small caret opens the tab's lists (one card: tone icon, name, count, "Open first") and
+  New list. ⋯ holds the list's own settings.
+- **Index → page:** Notes and Gifts open on an index; a row opens its own page with a back
   link (accent text, no box). A page never shows the switch. Home's lines link straight to a page.
 - **Rows:** one card per group, one row per thing, hairlines between: tone icon, name, plain
-  count, grey chevron. On the Lists and Tasks indexes the chevron is replaced by an accent +
-  after a hairline: it opens an add box under that row (the name still opens the list). Rare
-  actions (New list) go in the title's ⋯ menu. Section labels are small uppercase muted text above a card. Sections
+  count, grey chevron. Section labels are small uppercase muted text above a card. Sections
   with nothing in them (Coming up) are left out, not shown empty.
 - **Counts** are plain muted tabular numerals. No badges, no coloured counts.
 - **Colour on icons only:** `.tone-N` colours the glyph, never the row or a container. Cards
   are the only raised surface.
-- **Add lives in the list:** the last row of the items card (or the row's + on the index), an accent + and a borderless 17px
+- **Add lives in the list:** the first row of the items card (ADR-44), an accent + and a borderless 17px
   input; Enter adds and keeps focus. No floating or sticky add bars, no round red buttons.
 - **Actions** (+, ⋯, Back, "+ Person", "New note") are plain icons or accent text, no circle or
   border. Every tap target is at least 44 px.

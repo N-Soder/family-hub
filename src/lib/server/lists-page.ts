@@ -20,6 +20,7 @@ import {
 	repeatOf,
 	suggestionsFor,
 	clearDone,
+	openFirst,
 	createList,
 	deleteItem,
 	deleteList,
@@ -38,33 +39,34 @@ import { shortDate } from '$lib/server/domain/repeat';
 import { publish } from '$lib/server/events';
 import { hub } from '$lib/server/hub';
 
-// The Lists and Tasks tabs share this load and these actions (ADR-39, ADR-40, ADR-43): `/planner/lists`
-// (shopping and other lists) and `/planner/tasks` (Coming up, then to-do lists). Each route has
-// two views: no `?list` is the index; `?list=<id>` is that list's own page, on its kind's side.
-// Forms on a list page post to `?list=<id>&/<action>`, so a plain (no-JS) post comes back to the
-// same list.
+// The Lists and Tasks tabs share this load and these actions (ADR-39, ADR-40, ADR-44): `/planner/lists`
+// (shopping and other lists) and `/planner/tasks` (to-do lists). There is no index: no `?list`
+// shows the tab's first list, `?list=<id>` that list, on its kind's tab. Forms post to
+// `?list=<id>&/<action>`, so a plain (no-JS) post comes back to the same list.
 
 export const listsLoad = (side: ListSide) => ({ url }: { url: URL }) => {
-	// Coming up was its own view until ADR-39; it is now a section of the Tasks index.
+	// Coming up was its own view until ADR-39; it is now part of the Tasks tab.
 	if (url.searchParams.has('view')) redirect(308, '/planner/tasks');
 	const all = allLists(db());
+	const lists = all.filter((l) => sideOf(l.kind) === side);
 	const asked = url.searchParams.get('list');
-	if (asked === null) {
-		const coming = side === 'tasks' && anyDated(db()) ? comingUp(db()) : [];
-		return { side, lists: all.filter((l) => sideOf(l.kind) === side), coming, detail: null, suggestions: [], regraceIn: null, doneNotice: null };
-	}
-	const current = all.find((l) => l.id === Number(asked));
+	// No list asked for: the tab opens its first list straight away (ADR-44). With none yet, the
+	// page offers to make one.
+	if (asked === null && !lists.length) return { side, lists, coming: [], detail: null, suggestions: [], regraceIn: null, doneNotice: null };
+	const current = asked === null ? lists[0] : all.find((l) => l.id === Number(asked));
 	if (!current) redirect(303, `/planner/${side}`);
 	// A list opened on the other side (an old link, or its kind changed) moves to its own.
 	if (sideOf(current.kind) !== side) redirect(308, `/planner/${sideOf(current.kind)}${url.search}`);
-	const lists = all;
 	const now = new Date();
 	const detail = listDetail(db(), current.id, now);
 	const suggestions = current.kind !== 'grocery' ? suggestionsFor(db(), current.id) : [];
+	// Tasks: due and Now items on the other to-do lists, if there are any (Coming up).
+	const others = new Set(lists.filter((l) => l.id !== current.id).map((l) => l.id));
+	const coming = side === 'tasks' && others.size && anyDated(db()) ? comingUp(db(), now).filter((i) => others.has(i.listId)) : [];
 	// Just-ticked rows move to Ticked when their grace ends; the page reloads then.
 	const ends = detail!.open.filter((i) => i.doneAt).map((i) => Date.parse(i.doneAt!) + TICK_GRACE_MS - now.getTime());
 	const regraceIn = ends.length ? Math.max(0, Math.min(...ends)) : null;
-	return { side, lists, coming: [], detail, suggestions, regraceIn, doneNotice: doneNotice(url, current.id, now) };
+	return { side, lists, coming, detail, suggestions, regraceIn, doneNotice: doneNotice(url, current.id, now) };
 };
 
 /**
@@ -183,6 +185,13 @@ export const listsActions: Actions = {
 		const id = createList(db(), { ...p.data, icon });
 		changed();
 		redirect(303, listUrl({ id, kind: p.data.kind }));
+	},
+	/** Make a list the one its tab opens (the list switcher, ADR-44). */
+	openFirst: async ({ request }) => {
+		const l = parseForm(listIdForm, await request.formData());
+		if (!l.success || !openFirst(db(), l.data.listId)) return fail(400, { error: 'That list has gone.' });
+		changed();
+		return { notice: 'This list now opens first.' };
 	},
 	save: async ({ request }) => {
 		const form = await request.formData();

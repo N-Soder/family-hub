@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seededDb } from '../helpers';
 import { listItem } from '../../src/lib/server/db/schema';
-import { addItem, allLists, clearDone, createList, deleteList, listDetail, moveItem, setItemDone, TICK_GRACE_MS } from '../../src/lib/server/domain/lists';
+import { addItem, allLists, clearDone, createList, deleteList, listDetail, moveItem, openFirst, setItemDone, TICK_GRACE_MS } from '../../src/lib/server/domain/lists';
 
 async function shopping() {
 	const db = await seededDb();
@@ -15,6 +15,19 @@ describe('shared lists', () => {
 	it('the migration starts every install with an empty Shopping list', async () => {
 		const { db } = await shopping();
 		expect(allLists(db)).toMatchObject([{ name: 'Shopping', kind: 'grocery', open: 0, done: 0 }]);
+	});
+
+	it('Open first puts a list before every other one, which is the one its tab opens (ADR-44)', async () => {
+		const { db, id } = await shopping();
+		const camping = createList(db, { name: 'Camping', kind: 'grocery', icon: 'bag' });
+		const hardware = createList(db, { name: 'Hardware', kind: 'other', icon: 'star' });
+		expect(allLists(db).map((l) => l.name)).toEqual(['Shopping', 'Camping', 'Hardware']);
+		expect(openFirst(db, hardware)).toBe(true);
+		expect(allLists(db).map((l) => l.name)).toEqual(['Hardware', 'Shopping', 'Camping']);
+		expect(openFirst(db, camping)).toBe(true);
+		expect(openFirst(db, id)).toBe(true);
+		expect(allLists(db).map((l) => l.name)).toEqual(['Shopping', 'Camping', 'Hardware']);
+		expect(openFirst(db, 9999)).toBe(false);
 	});
 
 	it('adds to the bottom and never duplicates an item (case and spacing ignored)', async () => {

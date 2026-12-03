@@ -1,8 +1,7 @@
 <script lang="ts">
-	import BackLink from '$lib/components/BackLink.svelte';
 	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
-	import { flushSync, onMount } from 'svelte';
+	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { keep } from '$lib/enhance';
@@ -10,7 +9,8 @@
 	import ListFields from '$lib/components/ListFields.svelte';
 	import { byShop, readShopPick, saveShopPick } from '$lib/shop-filter';
 	import type { ActionData, PageData } from '../../routes/planner/lists/$types';
-	// Shared by the Lists and Tasks tabs (ADR-40, ADR-43); `data.side` says which.
+	// Shared by the Lists and Tasks tabs (ADR-40, ADR-44); `data.side` says which. Each tab opens
+	// straight into its first list; the title switches lists.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 	const sideName = $derived(data.side === 'tasks' ? 'Tasks' : 'Lists');
 	// New lists default to this side's kind.
@@ -28,15 +28,9 @@
 	const act = (name: string) => (list ? `?list=${list.id}&/${name}` : `?/${name}`);
 	let menu = $state(false); // the ⋯ panel: list settings, clear, delete
 	let editing = $state(false); // rename / reorder / delete items
-	let creating = $state(false); // ⋯ → New list on the index
-	let indexMenu = $state(false); // the ⋯ on the index
-	let addingTo = $state<number | null>(null); // the list whose + is open on the index
+	let creating = $state(false); // the switcher's New list form
+	let switcher = $state(false); // the title's list of lists
 	let addInput: HTMLInputElement | undefined = $state();
-	// Open or close a list's add box on the index. Focus in the same tap so iOS shows the keyboard.
-	function toggleAdd(id: number) {
-		flushSync(() => (addingTo = addingTo === id ? null : id));
-		if (addingTo === id) addInput?.focus();
-	}
 
 	// Shops (ADR-41): lists on the Lists side only. Picking one hides items tied to another shop.
 	const shops = $derived(data.detail?.shops ?? []);
@@ -59,8 +53,7 @@
 	$effect(() => {
 		if (list?.id !== shownId) {
 			shownId = list?.id ?? null;
-			menu = editing = creating = indexMenu = peek = false;
-			addingTo = null;
+			menu = editing = creating = switcher = peek = false;
 			shopPick = list ? readShopPick(globalThis.localStorage, list.id, shops.map((s) => s.id)) : null;
 		}
 	});
@@ -174,16 +167,67 @@
 	</li>
 {/snippet}
 
+{#snippet newList()}
+	<form class="card new" method="POST" action="?/newList" use:enhance>
+		<label class="field"
+			>New list
+			<input name="name" placeholder={data.side === 'tasks' ? 'e.g. House jobs' : 'e.g. Bunnings'} maxlength="60" required />
+			{#if form?.newErrors?.name}<span class="error">{form.newErrors.name}</span>{/if}
+		</label>
+		<div class="row">
+			<select name="kind" aria-label="Kind">
+				{#each kinds as [v, label] (v)}<option value={v}>{label}</option>{/each}
+			</select>
+			<button>Create</button>
+			{#if data.lists.length}<button type="button" class="ghost" onclick={() => (creating = false)}>Cancel</button>{/if}
+		</div>
+	</form>
+{/snippet}
+
+<!-- The title's switcher: this tab's lists (the first one is what the tab opens), Open first,
+     and New list. -->
+{#snippet lists()}
+	<ul class="index card" aria-label={`${sideName}: lists`}>
+		{#each data.lists as l, li (l.id)}
+			<li class="list-row">
+				<a href={li === 0 ? `/planner/${data.side}` : `?list=${l.id}`} class="tone-{li % 5}" aria-current={l.id === list?.id ? 'page' : undefined}>
+					<Glyph name={l.icon} size={24} />
+					<span class="name">{l.name}{#if li === 0 && data.lists.length > 1}<span class="first muted">opens first</span>{/if}</span>
+					{#if l.open}<span class="n">{l.open}</span>{/if}
+				</a>
+				{#if li > 0}
+					<form method="POST" action={act('openFirst')} use:enhance={keep()}>
+						<input type="hidden" name="listId" value={l.id} />
+						<button class="link" aria-label={`Open ${l.name} first`}>Open first</button>
+					</form>
+				{/if}
+			</li>
+		{/each}
+		<li class="list-row">
+			<button class="link new-list" onclick={() => (creating = !creating)} aria-expanded={creating}><Glyph name="plus" size={20} /> New list</button>
+		</li>
+	</ul>
+	{#if creating}{@render newList()}{/if}
+{/snippet}
+
 {#if list && data.detail}
-	<BackLink href={`/planner/${data.side}`} label={sideName} />
 	<div class="head">
-		<h1>{list.name}</h1>
+		<!-- The title switches lists (ADR-44); with one list it still holds New list. -->
+		<h1>
+			<button class="title-switch" onclick={() => ((switcher = !switcher), (menu = false))} aria-expanded={switcher}
+				>{list.name}<span class="caret" class:open={switcher}><Glyph name="back" size={18} /></span></button
+			>
+		</h1>
 		{#if editing}
 			<button class="small" onclick={() => (editing = false)}>Done</button>
 		{:else}
-			<button class="plain" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="List options"><Glyph name="more" size={26} /></button>
+			<button class="plain" onclick={() => ((menu = !menu), (switcher = false))} aria-expanded={menu} aria-label="List options"><Glyph name="more" size={26} /></button>
 		{/if}
 	</div>
+
+	{#if switcher}
+		{@render lists()}
+	{/if}
 
 	{#if menu}
 		<div class="card menu">
@@ -274,6 +318,26 @@
 	{#if canPlan && !data.detail.all.length && !data.detail.done.length}<p class="muted small">Tap the circle to tick an item. Tap the item to add notes, a due date or a repeat, like “Service the car every 12 months”.</p>{/if}
 
 	<ul class="items card">
+		<!-- Adding is the first row of the list (ADR-44). Enter adds and keeps the keyboard up. -->
+		{#if !editing}
+			<li class="add-row">
+				<form class="add" method="POST" action={act('add')} use:enhance={add}>
+					<input type="hidden" name="listId" value={list.id} />
+					<button class="plain plus" aria-label="Add"><Glyph name="plus" size={24} /></button>
+					<input
+						bind:this={addInput}
+						name="title"
+						placeholder={canPlan ? 'Add a task' : 'Add an item'}
+						aria-label="New item"
+						maxlength="80"
+						autocomplete="off"
+						autocapitalize="sentences"
+						enterkeyhint="done"
+						required
+					/>
+				</form>
+			</li>
+		{/if}
 		{#each editing ? data.detail.all : peek ? data.detail.open : filtered.shown as item, i (item.id)}
 			{#if !editing}
 				{@render row(item, list.id)}
@@ -300,26 +364,6 @@
 			{#if filtered.hidden.length}<li class="empty muted">Nothing else for {shopById.get(atShop!)?.name}.</li>
 			{:else if data.detail.done.length || data.detail.later.length}<li class="empty muted">All done.</li>{/if}
 		{/each}
-		<!-- Adding is the last row of the list (ADR-39). Enter adds and keeps the keyboard up. -->
-		{#if !editing}
-			<li class="add-row">
-				<form class="add" method="POST" action={act('add')} use:enhance={add}>
-					<input type="hidden" name="listId" value={list.id} />
-					<button class="plain plus" aria-label="Add"><Glyph name="plus" size={24} /></button>
-					<input
-						bind:this={addInput}
-						name="title"
-						placeholder="Add an item"
-						aria-label="New item"
-						maxlength="80"
-						autocomplete="off"
-						autocapitalize="sentences"
-						enterkeyhint="done"
-						required
-					/>
-				</form>
-			</li>
-		{/if}
 	</ul>
 	{#if form?.errors?.title}<p class="error">{form.errors.title}</p>{/if}
 	{#if filtered.hidden.length && !editing}
@@ -348,6 +392,16 @@
 		</details>
 	{/if}
 
+	<!-- Tasks: due and Now items on the other to-do lists, only when there are any. -->
+	{#if data.coming.length && !editing}
+		<h2 class="label" id="h-coming">Due on other lists</h2>
+		<ul class="items card" aria-labelledby="h-coming">
+			{#each data.coming as item (item.id)}
+				{@render row(item, item.listId, item.listName)}
+			{/each}
+		</ul>
+	{/if}
+
 	{#if data.detail.done.length && !editing}
 		<details class="fold">
 			<summary>Ticked <span class="n">{data.detail.done.length}</span></summary>
@@ -373,87 +427,10 @@
 		</details>
 	{/if}
 {:else}
-	<div class="head">
-		<h1>{sideName}</h1>
-		<button class="plain" onclick={() => (indexMenu = !indexMenu)} aria-expanded={indexMenu} aria-label={`${sideName} options`}><Glyph name="more" size={26} /></button>
-	</div>
-
-	{#if indexMenu}
-		<div class="card menu">
-			<div class="row">
-				<button class="ghost" onclick={() => ((creating = true), (indexMenu = false))}><Glyph name="plus" size={16} /> New list</button>
-			</div>
-		</div>
-	{/if}
-
-	{#if creating || !data.lists.length}
-		<form class="card new" method="POST" action="?/newList" use:enhance>
-			<label class="field"
-				>New list
-				<input name="name" placeholder={data.side === 'tasks' ? 'e.g. House jobs' : 'e.g. Bunnings'} maxlength="60" required />
-				{#if form?.newErrors?.name}<span class="error">{form.newErrors.name}</span>{/if}
-			</label>
-			<div class="row">
-				<select name="kind" aria-label="Kind">
-					{#each kinds as [v, label] (v)}<option value={v}>{label}</option>{/each}
-				</select>
-				<button>Create</button>
-				{#if data.lists.length}<button type="button" class="ghost" onclick={() => (creating = false)}>Cancel</button>{/if}
-			</div>
-		</form>
-	{/if}
-
+	<!-- No lists on this tab yet. -->
+	<div class="head"><h1>{sideName}</h1></div>
 	{@render notices()}
-	<!-- Due, overdue and Now items from every list; the section only shows when there are any. -->
-	{#if data.coming.length}
-		<h2 class="label" id="h-coming">Coming up</h2>
-		<ul class="items card" aria-labelledby="h-coming">
-			{#each data.coming as item (item.id)}
-				{@render row(item, item.listId, item.listName)}
-			{/each}
-		</ul>
-	{/if}
-
-	{#if data.lists.length}
-		<h2 class="label" id="h-all">{data.side === 'tasks' ? 'To-do lists' : 'All lists'}</h2>
-		<ul class="index card" aria-labelledby="h-all">
-			{#each data.lists as l, li (l.id)}
-				<!-- The name opens the list; the + adds to it from here (ADR-43). -->
-				<li class="list-row">
-					<a href={`?list=${l.id}`} class="tone-{li % 5}">
-						<Glyph name={l.icon} size={24} />
-						<span class="name">{l.name}</span>
-						{#if l.open}<span class="n">{l.open}</span>{/if}
-					</a>
-					<button
-						class="plain plus"
-						onclick={() => toggleAdd(l.id)}
-						aria-expanded={addingTo === l.id}
-						aria-label={`Add to ${l.name}`}><Glyph name="plus" size={24} /></button
-					>
-				</li>
-				{#if addingTo === l.id}
-					<li class="quick-add">
-						<form class="add" method="POST" action="?/add" use:enhance={add}>
-							<input type="hidden" name="listId" value={l.id} />
-							<input
-								bind:this={addInput}
-								name="title"
-								placeholder={`Add to ${l.name}`}
-								aria-label={`New item for ${l.name}`}
-								maxlength="80"
-								autocomplete="off"
-								autocapitalize="sentences"
-								enterkeyhint="done"
-								required
-							/>
-						</form>
-					</li>
-				{/if}
-			{/each}
-		</ul>
-		{#if form?.errors?.title}<p class="error">{form.errors.title}</p>{/if}
-	{/if}
+	{@render newList()}
 {/if}
 
 
@@ -506,10 +483,11 @@
 	.head + .label {
 		margin-top: 4px;
 	}
-	/* The index: one row per list. */
+	/* The title's switcher: one row per list. */
 	.index {
 		list-style: none;
 		padding: 0 16px;
+		margin-bottom: 14px;
 	}
 	.index li + li {
 		border-top: 1px solid var(--line);
@@ -541,26 +519,58 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
-	/* Index row: the name opens the list, the + after a hairline adds to it (ADR-43). */
+	/* The title is the list switcher (ADR-44): the name and a small caret, no box. */
+	.title-switch {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		max-width: 100%;
+		padding: 0;
+		border: none;
+		border-radius: 0;
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: left;
+		overflow-wrap: anywhere;
+		min-height: 44px;
+	}
+	.caret {
+		display: grid;
+		flex: none;
+		color: var(--muted);
+		transform: rotate(-90deg);
+		transition: transform 0.15s;
+		--glyph-bg-opacity: 0;
+	}
+	.caret.open {
+		transform: rotate(90deg);
+	}
 	.index .list-row {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: 12px;
 	}
 	.index .list-row a {
 		flex: 1;
 		min-width: 0;
 	}
-	.index .list-row .plus {
-		border-left: 1px solid var(--line);
-		border-radius: 0;
-		margin-right: -10px;
+	.index .first {
+		display: block;
+		font-size: 0.82rem;
+		font-weight: 500;
 	}
-	.index .quick-add {
-		padding-left: 38px;
-	}
-	.index .quick-add form {
+	.index .new-list {
 		display: flex;
+		align-items: center;
+		gap: 14px;
+		min-height: 52px;
+		color: var(--accent-ink);
+		font-weight: 600;
+		--glyph-bg-opacity: 0;
+	}
+	.index a[aria-current='page'] .name {
+		font-weight: 700;
 	}
 	.small {
 		padding: 7px 16px;

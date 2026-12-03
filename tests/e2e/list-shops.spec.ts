@@ -15,7 +15,8 @@ test('list shops: add shops, tag an item, filter with the switch', async ({ page
 	await page.waitForURL('**/planner');
 
 	await page.goto('/planner/lists');
-	await page.getByRole('button', { name: 'Lists options' }).click();
+	// The tab opens its first list; New list is in the title's switcher (ADR-44).
+	await page.getByRole('heading', { level: 1 }).getByRole('button').click();
 	await page.getByRole('button', { name: 'New list' }).click();
 	await page.getByPlaceholder('e.g. Bunnings').fill(name);
 	await page.getByRole('button', { name: 'Create' }).click();
