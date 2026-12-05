@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { seededDb, perth, withDevice } from '../helpers';
 import { completionEvent, member, occurrenceStep } from '../../src/lib/server/db/schema';
 import { renderForDevice, buildPayload, isStepSlot, latestSnapshot, parseTouchId, touchId, wallViewKey, DONE_GRACE_MS } from '../../src/lib/server/domain/render';
-import { applyTap, setStepState } from '../../src/lib/server/domain/toggle';
+import { applyTap, routineFinished, setStepState } from '../../src/lib/server/domain/toggle';
 
 const MON_7AM = perth('2026-10-26', '07:00');
 const at = (ms: number) => new Date(MON_7AM.getTime() + ms);
@@ -147,5 +147,20 @@ describe('snapshot builder', () => {
 		expect(payload.children[0].routine).toBeNull();
 		expect(payload.children[0].next).toEqual({ name: 'Bedtime', start: '6:30 pm' });
 		expect(payload.children[0].today.label).toBe('Today: Daycare');
+	});
+});
+
+describe('a finished routine (ADR-47)', () => {
+	it('is finished only when every one of its steps is ticked', async () => {
+		const db = await setup();
+		renderForDevice(db, 'wall-1', 'home', { screen: 'routines', now: MON_7AM });
+		const first = db.select().from(occurrenceStep).all()[0];
+		const steps = db.select().from(occurrenceStep).where(eq(occurrenceStep.occurrenceId, first.occurrenceId)).all();
+		expect(steps.length).toBeGreaterThan(1);
+		for (const s of steps.slice(1)) setStepState(db, s.id, true);
+		expect(routineFinished(db, first.id)).toBe(false);
+		setStepState(db, first.id, true);
+		expect(routineFinished(db, first.id)).toBe(true);
+		expect(routineFinished(db, 999_999)).toBe(false);
 	});
 });

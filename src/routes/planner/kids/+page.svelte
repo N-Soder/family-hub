@@ -12,7 +12,8 @@
 
 	// Kid view (ADR-27): big cards, whole card is the button. Forgiving touch: a press ticks once
 	// the finger has rested briefly (no need to lift), a quick tap ticks on lift even if the finger
-	// slid a little; a done card needs a hold to undo, so a stray tap never unticks.
+	// slid a little; a done card needs a hold to undo, so a stray tap never unticks. Once every
+	// card is done the routine is finished: the cards no longer undo (ADR-47).
 
 	const UNDO_HOLD_MS = 900;
 	const TICK_PRESS_MS = 150; // a finger resting this long ticks without waiting for the lift
@@ -67,11 +68,15 @@
 	const lockedUntil = new Map<number, number>();
 
 	async function setDone(stepId: number, done: boolean) {
+		if (!done && allDone) return;
 		lockedUntil.set(stepId, Date.now() + LOCK_MS);
 		pending.set(stepId, done);
 		const steps = routine?.steps ?? [];
 		const nowAllDone = done && steps.length > 0 && steps.every((s) => (s.id === stepId ? true : isDone(s)));
 		if (nowAllDone) {
+			// Finished: drop any hold to undo still running on another card, and its hint.
+			for (const [id, press] of presses) if (press.done) end(id);
+			hintFor = null;
 			cue('allDone', sound);
 			celebrate = true;
 			celebratedAt = Date.now();
@@ -103,7 +108,7 @@
 	let holding = $state<number | null>(null);
 
 	function down(e: PointerEvent, step: { id: number; done: boolean }) {
-		if (presses.has(step.id) || (lockedUntil.get(step.id) ?? 0) > Date.now()) return;
+		if (allDone || presses.has(step.id) || (lockedUntil.get(step.id) ?? 0) > Date.now()) return;
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 		const press: Press = { pointerId: e.pointerId, done: isDone(step), fired: false };
 		if (press.done) {
@@ -288,7 +293,8 @@
 			<h2 class="rname">{routine.name}</h2>
 		{/if}
 
-		<div class="stars" role="img" aria-label={`${doneCount} of ${routine.steps.length} done`}>
+		<!-- Yellow as they light up; finished, the row takes the colour of the "All done!" star. -->
+		<div class="stars" role="img" aria-label={`${doneCount} of ${routine.steps.length} done`} style:--lit={allDone ? `var(--${starColour})` : null}>
 			{#each routine.steps as s (s.id)}
 				<span class="star" class:lit={isDone(s)}><Glyph name="star" size={34} /></span>
 			{/each}
@@ -301,11 +307,13 @@
 					<button
 						class="step tone-{i % 5}"
 						class:done
+						class:locked={allDone}
 						class:pop={popped === s.id}
 						class:holding={holding === s.id}
 						class:wiggle={hintFor === s.id}
 						aria-pressed={done}
-						aria-label={done ? `${s.title}, done. Hold to undo.` : s.title}
+						aria-disabled={allDone}
+						aria-label={allDone ? `${s.title}, done.` : done ? `${s.title}, done. Hold to undo.` : s.title}
 						style:--hold={`${UNDO_HOLD_MS}ms`}
 						onpointerdown={(e) => down(e, s)}
 						onpointerup={(e) => up(e, s)}
@@ -482,8 +490,8 @@
 		transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
 	}
 	.star.lit {
-		color: var(--sun);
-		--glyph-bg: var(--sun);
+		color: var(--lit, var(--sun));
+		--glyph-bg: var(--lit, var(--sun));
 		transform: scale(1.15);
 	}
 	.grid {
@@ -555,6 +563,14 @@
 	.step.done {
 		background: var(--card);
 		border-color: var(--line-strong);
+		box-shadow: 0 8px 0 var(--line);
+	}
+	/* Finished routine: nothing left to press, so a card no longer gives under the finger. */
+	.step.locked {
+		cursor: default;
+	}
+	.step.locked:active {
+		transform: none;
 		box-shadow: 0 8px 0 var(--line);
 	}
 	.step.done .icon,

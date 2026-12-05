@@ -61,7 +61,7 @@ test('kid view: tap to tick, hold to undo, hold to leave', async ({ page }) => {
 	await expect(page).toHaveURL(/\/planner\/lists$/);
 });
 
-test('kid view: the "All done!" star keeps its colour when a routine is undone and finished again', async ({ page }) => {
+test('kid view: a finished routine stays finished, and its stars take the "All done!" colour', async ({ page }) => {
 	await page.goto('/planner/login');
 	await page.getByLabel('PIN').fill(PIN);
 	await page.getByRole('button', { name: 'Unlock' }).click();
@@ -70,39 +70,61 @@ test('kid view: the "All done!" star keeps its colour when a routine is undone a
 
 	const cards = page.locator('.step');
 	await expect(cards.first()).toBeVisible();
-	const toggle = async (i: number) => {
+	// The last tick's request, to replay as an untick below.
+	let ticked = '';
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && r.url().includes('?/toggle')) ticked = r.postData() ?? '';
+	});
+	const n = await cards.count();
+	for (let i = 0; i < n; i++) {
+		if ((await cards.nth(i).getAttribute('aria-pressed')) === 'true') continue;
 		await cards.nth(i).focus();
 		await page.keyboard.press('Enter');
 		await page.waitForTimeout(800); // past the per-card lock
-	};
-	const n = await cards.count();
-	for (let i = 0; i < n; i++) if ((await cards.nth(i).getAttribute('aria-pressed')) !== 'true') await toggle(i);
+	}
 
 	const star = page.locator('.party .big');
 	await expect(star).toBeVisible();
-	const first = await star.getAttribute('style');
-	expect(first).toMatch(/--star: var\(--(sun|tomato|leaf|sky|plum|rose)\)/);
+	const colourOf = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
+	const colour = await colourOf('.party .big svg');
 
-	// Tap it away (past the guard against a stray tap), undo the last step, finish again.
-	const close = async () => {
-		await page.waitForTimeout(1300);
-		await page.locator('.party').click();
-		await expect(star).toBeHidden();
-	};
-	await close();
-	await toggle(n - 1);
-	await toggle(n - 1);
-	await expect(star).toBeVisible();
-	expect(await star.getAttribute('style')).toBe(first);
+	// Tap it away (past the guard against a stray tap).
+	await page.waitForTimeout(1300);
+	await page.locator('.party').click();
+	await expect(star).toBeHidden();
+	expect(await colourOf('.finished .small-star svg')).toBe(colour);
+	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(colour);
 
-	// Tapped away, the small star under the cards keeps the same colour.
-	await close();
-	const small = page.locator('.finished .small-star');
-	await expect(small).toBeVisible();
-	expect(await small.getAttribute('style')).toBe(first);
+	// Neither a hold nor the keyboard unticks it now, so the star cannot be earned twice.
+	const card = cards.last();
+	await expect(card).toHaveAttribute('aria-disabled', 'true');
+	await card.scrollIntoViewIfNeeded();
+	const box = (await card.boundingBox())!;
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+	await page.mouse.down();
+	await page.waitForTimeout(1200);
+	await page.mouse.up();
+	await card.focus();
+	await page.keyboard.press('Enter');
+	await expect(card).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByText('Hold to undo')).toBeHidden();
+	await expect(star).toBeHidden();
 
-	// Reloading keeps it too.
+	// Nor does a tablet that is behind: the server leaves a finished routine alone.
+	const stepId = /name="stepId"\s+(\d+)/.exec(ticked)?.[1];
+	expect(stepId).toBeTruthy();
+	const answer = await page.evaluate(async (id) => {
+		const form = new FormData();
+		form.set('stepId', id);
+		form.set('done', '0');
+		const res = await fetch('?/toggle', { method: 'POST', body: form, headers: { 'x-sveltekit-action': 'true' } });
+		return ((await res.json()) as { type: string }).type;
+	}, stepId!);
+	expect(answer).toBe('success');
+
+	// Reloading shows it still finished, in the same colour.
 	await page.reload();
-	await expect(small).toBeVisible();
-	await expect(small).toHaveAttribute('style', first!);
+	await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(n);
+	await expect.poll(() => colourOf('.finished .small-star svg')).toBe(colour);
+	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(colour);
 });

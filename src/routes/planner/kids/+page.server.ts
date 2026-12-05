@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
 import { todayBoard, toggleFromPlanner } from '$lib/server/planner';
 import { parseForm, stepToggleForm } from '$lib/server/forms';
+import { routineFinished } from '$lib/server/domain/toggle';
 import { env } from '$lib/server/env';
 
 // Kid view: a full-screen page for a tablet the children use to tick their own routines.
@@ -38,6 +39,9 @@ export const actions: Actions = {
 	toggle: async ({ request }) => {
 		const p = parseForm(stepToggleForm, await request.formData());
 		if (!p.success) return fail(400, { error: 'Bad step' });
+		// A finished routine stays finished here (ADR-47). Answered as fine, so a tablet that was
+		// behind just reloads the truth; a grown-up can still untick on Routines.
+		if (!p.data.done && routineFinished(db(), p.data.stepId)) return { ok: true };
 		if (!toggleFromPlanner(db(), p.data.stepId, p.data.done)) return fail(400, { error: 'That step is gone. Reload the page.' });
 		return { ok: true };
 	}

@@ -1,13 +1,11 @@
-import { and, eq, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import type { DB } from '../db';
-import { dayOverride, dayType, member, occurrence, routineTemplate, weeklyPattern } from '../db/schema';
+import { member } from '../db/schema';
 import { calendarInstances, type Instance } from './calendar';
-import { calendarDays, matchDayTypeEvent } from './calendar-days';
 import { addDays, localParts, weekdayOf, DEFAULT_TZ } from './time';
 
 // The Planner's Calendar tab (ADR-45): a week, a month and a search over the feeds Tesserae
-// downloads (ADR-19). Read only. Each day carries "coverage": every child's day type.
+// downloads (ADR-19). Read only, and only what the calendars say: no routine day types (ADR-46).
 
 export const SEARCH_YEARS_BACK = 10;
 export const SEARCH_YEARS_AHEAD = 2;
@@ -34,17 +32,13 @@ export const searchQuery = z.object({
 
 export type Who = { name: string; icon: string; tone: number };
 export type PageEvent = { key: string; title: string; time: string | null; location: string | null; who: Who | null; past: boolean };
-/** One child's day type on one date. `code` is the month grid's short form ("D", "Sw"). */
-export type Cover = { memberId: number; name: string; dayType: string; code: string; tone: number };
-export type PageDay = { date: string; weekday: string; day: number; label: string; today: boolean; past: boolean; cover: Cover[]; events: PageEvent[] };
+export type PageDay = { date: string; weekday: string; day: number; label: string; today: boolean; past: boolean; events: PageEvent[] };
 
 type Base = { connected: boolean; error: string | null; label: string; prev: string; next: string; current: boolean; selected: string };
 export type WeekPage = Base & { days: PageDay[] };
 export type MonthPage = Base & {
 	cells: Array<PageDay & { inMonth: boolean }>;
 	day: PageDay;
-	kids: Array<{ id: number; name: string }>;
-	codes: Array<{ code: string; name: string; tone: number }>;
 };
 
 export type Hit = { key: string; date: string; label: string; title: string; time: string | null; location: string | null; who: Who | null };
@@ -74,32 +68,11 @@ function addMonths(date: string, n: number): string {
 	return d.toISOString().slice(0, 10);
 }
 
-/** The shortest distinct prefix, with a numbered suffix when three letters are shared. */
-export function dayTypeCodes(names: string[]): string[] {
-	const prefixes = names.map((name) => Array.from(name.trim().toLowerCase()));
-	const used = new Set<string>();
-	return prefixes.map((letters, i) => {
-		const prefix = (length: number) => letters.slice(0, length).join('');
-		const length = [1, 2].find((n) => !prefixes.some((other, j) => j !== i && other.slice(0, n).join('') === prefix(n))) ?? 3;
-		const base = prefix(length);
-		let code = base.charAt(0).toUpperCase() + base.slice(1);
-		for (let n = 2; used.has(code); n++) code = `${base.slice(0, 2).toUpperCase()}${n}`;
-		used.add(code);
-		return code;
-	});
-}
-
-function people(db: DB) {
+/** Events from a calendar named after a member carry that member's glyph. */
+function whoIs(db: DB): (feed: string) => Who | null {
 	const all = db.select().from(member).orderBy(member.sort, member.id).all();
 	const byFeed = new Map<string, Who>(all.map((m, i) => [m.name.toLowerCase(), { name: m.name, icon: m.icon, tone: i % 5 }]));
-	return { all, kids: all.filter((m) => m.active && m.kind === 'child'), who: (feed: string) => byFeed.get(feed.toLowerCase()) ?? null };
-}
-
-function types(db: DB) {
-	const rows = db.select().from(dayType).orderBy(dayType.sort, dayType.id).all();
-	const codes = dayTypeCodes(rows.map((t) => t.name));
-	// Tones by position, as on Schedule.
-	return { rows, byId: new Map(rows.map((t, i) => [t.id, { name: t.name, code: codes[i], tone: (i + 1) % 5 }])) };
+	return (feed) => byFeed.get(feed.toLowerCase()) ?? null;
 }
 
 const onDay = (date: string, i: Instance) => (i.allDay ? i.startDate <= date && date <= i.endDate : i.startDate === date);
@@ -111,68 +84,17 @@ function unique(list: Instance[]): Instance[] {
 	return list.filter((i) => !seen.has(keyOf(i)) && Boolean(seen.add(keyOf(i))));
 }
 
-/**
- * Every date in `from`..`to` with its events and each child's day type.
- *
- * Coverage: from today on, an adult's pick, then the calendar, then the weekly pattern (as
- * `resolveDayType`, but the calendar is read directly so it reaches past the 14 synced days).
- * Past days show only what is on record (the generated routine, a stored pick or a calendar
- * entry): the weekly pattern may have changed since.
- */
-function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: boolean; error: string | null; days: PageDay[]; kids: MonthPage['kids'] } {
+/** Every date in `from`..`to` with its events. */
+function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: boolean; error: string | null; days: PageDay[] } {
 	const tz = opts.tz ?? DEFAULT_TZ;
 	const now = opts.now ?? new Date();
 	const today = localParts(now, tz).date;
 	const cal = calendarInstances(opts.dir, tz, from, to);
-	const { all, kids, who } = people(db);
-	const dt = types(db);
-	const fromCalendar = new Map(calendarDays(cal.list, from, to, all, dt.rows).map((d) => [`${d.memberId}|${d.date}`, d.dayTypeId]));
-	const overrides = new Map(
-		db
-			.select()
-			.from(dayOverride)
-			.where(and(gte(dayOverride.localDate, from), lte(dayOverride.localDate, to)))
-			.all()
-			.map((o) => [`${o.memberId}|${o.localDate}`, o])
-	);
-	const generated = new Map<string, number>();
-	for (const g of db
-		.select({ memberId: routineTemplate.memberId, date: occurrence.localDate, dayTypeId: occurrence.dayTypeId })
-		.from(occurrence)
-		.innerJoin(routineTemplate, eq(routineTemplate.id, occurrence.templateId))
-		.where(and(gte(occurrence.localDate, from), lte(occurrence.localDate, to)))
-		.orderBy(occurrence.generatedAt, occurrence.id)
-		.all())
-		if (g.dayTypeId !== null) generated.set(`${g.memberId}|${g.date}`, g.dayTypeId);
-	const pattern = new Map(db.select().from(weeklyPattern).all().map((p) => [`${p.memberId}|${p.weekday}`, p.dayTypeId]));
-
-	const dayTypeOf = (memberId: number, date: string): number | undefined => {
-		const k = `${memberId}|${date}`;
-		const stored = overrides.get(k);
-		if (date < today) return generated.get(k) ?? stored?.dayTypeId ?? fromCalendar.get(k);
-		if (stored?.source === 'admin') return stored.dayTypeId;
-		// A feed that failed to load keeps the last synced calendar day.
-		const synced = cal.error || !cal.connected ? stored?.dayTypeId : undefined;
-		return synced ?? fromCalendar.get(k) ?? pattern.get(`${memberId}|${weekdayOf(date)}`) ?? (date === today ? generated.get(k) : undefined);
-	};
-
+	const who = whoIs(db);
 	const time = clock(tz);
 	const days: PageDay[] = [];
 	for (let date = from; date <= to; date = addDays(date, 1)) {
-		const cover = kids.flatMap<Cover>((k) => {
-			const id = dayTypeOf(k.id, date);
-			const t = id === undefined ? undefined : dt.byId.get(id);
-			return t ? [{ memberId: k.id, name: k.name, dayType: t.name, code: t.code, tone: t.tone }] : [];
-		});
-		// An all-day "Ari: Daycare" is already the coverage line; anything the line does not say stays.
-		const said = (i: Instance) => {
-			if (!i.allDay) return false;
-			const m = matchDayTypeEvent(i.title, i.feed, kids, dt.rows);
-			if (!m) return false;
-			const targets = m.memberId === null ? kids.map((k) => k.id) : [m.memberId];
-			return targets.length > 0 && targets.every((id) => dayTypeOf(id, date) === m.dayTypeId);
-		};
-		const events = unique(cal.list.filter((i) => onDay(date, i) && !said(i)).sort(order)).map<PageEvent>((i) => ({
+		const events = unique(cal.list.filter((i) => onDay(date, i)).sort(order)).map<PageEvent>((i) => ({
 			key: keyOf(i),
 			title: i.title,
 			time: i.allDay ? null : time(i.start),
@@ -187,11 +109,10 @@ function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: bool
 			label: fmt(date, { weekday: 'long', day: 'numeric', month: 'long' }),
 			today: date === today,
 			past: date < today,
-			cover,
 			events
 		});
 	}
-	return { connected: cal.connected, error: cal.error, days, kids: kids.map(({ id, name }) => ({ id, name })) };
+	return { connected: cal.connected, error: cal.error, days };
 }
 
 /** "7 – 13 Dec", "30 Nov – 6 Dec", with the year when it is not this one. */
@@ -232,7 +153,6 @@ export function monthPage(db: DB, opts: Opts & { date?: string } = {}): MonthPag
 	const last = addDays(addMonths(first, 1), -1);
 	const got = daysIn(db, opts, mondayOf(first), addDays(mondayOf(last), 6));
 	const step = (n: number) => (addMonths(first, n) === monthStart(today) ? today : addMonths(first, n));
-	const used = new Map(got.days.flatMap((d) => d.cover).map((c) => [c.code, { code: c.code, name: c.dayType, tone: c.tone }]));
 	return {
 		connected: got.connected,
 		error: got.error,
@@ -242,9 +162,7 @@ export function monthPage(db: DB, opts: Opts & { date?: string } = {}): MonthPag
 		current: first === monthStart(today),
 		selected,
 		cells: got.days.map((d) => ({ ...d, inMonth: d.date.slice(0, 7) === first.slice(0, 7) })),
-		day: got.days.find((d) => d.date === selected)!,
-		kids: got.kids,
-		codes: [...used.values()]
+		day: got.days.find((d) => d.date === selected)!
 	};
 }
 
@@ -285,7 +203,7 @@ export function searchPage(db: DB, opts: Opts & { q: string; pastLimit?: number 
 	const ahead = found.filter((i) => !over(i)).sort((a, b) => a.startDate.localeCompare(b.startDate) || order(a, b));
 	const behind = found.filter(over).sort((a, b) => b.startDate.localeCompare(a.startDate) || b.start.getTime() - a.start.getTime());
 
-	const { who } = people(db);
+	const who = whoIs(db);
 	const time = clock(tz);
 	const short = (d: string) => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '');
 	const hit = (i: Instance): Hit => ({

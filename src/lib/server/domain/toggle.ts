@@ -122,6 +122,18 @@ export function setStepState(
 	});
 }
 
+/** Is every step of the routine this step belongs to ticked? False for a step that is not there. */
+export function routineFinished(db: DB, occurrenceStepId: number): boolean {
+	const step = db.select({ occurrenceId: occurrenceStep.occurrenceId }).from(occurrenceStep).where(eq(occurrenceStep.id, occurrenceStepId)).get();
+	if (!step) return false;
+	return db
+		.select({ completedAt: occurrenceStep.completedAt })
+		.from(occurrenceStep)
+		.where(eq(occurrenceStep.occurrenceId, step.occurrenceId))
+		.all()
+		.every((s) => s.completedAt !== null);
+}
+
 // ---- Every wall tap: routine steps, list items and the Lists / Back button ----
 
 export type WallTapResult =
