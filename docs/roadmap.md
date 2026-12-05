@@ -305,6 +305,11 @@ Waiting on the owner:
     `tests/unit/calendar-page.test.ts`, `tests/e2e/calendar.spec.ts`. Not yet: deployed; tried on
     an iPhone; checked against the live feeds on Unraid; a CalDAV (iCloud) feed's short history.
     Later, if wanted: filter by person, jump to a month.
+34. ✅ **Calendar tab without day type tags (ADR-46), built 2026-12-04.** No migration. Week and
+    month show calendar events only. Not yet: deployed.
+35. ✅ **Kid view: finished is final (ADR-47), built 2026-12-05.** No migration. A finished
+    routine's cards no longer undo, and the progress stars take the "All done!" star's colour.
+    `tests/unit/toggle.test.ts`, `tests/e2e/kid-view.spec.ts`. Not yet: deployed; tried on the iPad.
 
 ## Stage 2
 

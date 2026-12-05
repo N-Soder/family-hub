@@ -72,29 +72,15 @@
 				class:on={c.date === data.month.selected}
 				href={to('month', c.date)}
 				aria-current={c.date === data.month.selected ? 'date' : undefined}
-				aria-label={[c.label, ...c.cover.map((x) => `${x.name} ${x.dayType}`), `${c.events.length} event${c.events.length === 1 ? '' : 's'}`].join(', ')}
+				aria-label={`${c.label}, ${c.events.length} event${c.events.length === 1 ? '' : 's'}`}
 				data-sveltekit-replacestate
 				data-sveltekit-noscroll
 			>
 				<b>{c.day}</b>
-				<span class="codes" aria-hidden="true">
-					{#if c.cover.length}
-						{#each data.month.kids as kid (kid.id)}
-							{@const x = c.cover.find((entry) => entry.memberId === kid.id)}
-							{#if x}<i class="tone-{x.tone}">{x.code}</i>{:else}<i>–</i>{/if}
-						{/each}
-					{/if}
-				</span>
 				<span class="dots">{#each dots(c.events.length) as _, j (j)}<i></i>{/each}</span>
 			</a>
 		{/each}
 	</div>
-	{#if data.month.codes.length}
-		<p class="key muted">
-			{#if data.month.kids.length > 1}<span>In order: {data.month.kids.map((kid) => kid.name).join(', ')}.</span>{/if}
-			{#each data.month.codes as c (c.code)}<span><i class="tone-{c.tone}">{c.code}</i> {c.name}</span>{/each}
-		</p>
-	{/if}
 	<section class="card chosen" aria-label={data.month.day.label}>
 		<div class="one"><CalendarDay day={data.month.day} /></div>
 		<a class="more" href={to('week', data.month.selected)}>Open this week</a>
@@ -214,7 +200,7 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 2px;
-		min-height: 56px;
+		min-height: 48px;
 		padding: 3px 0;
 		border-radius: 10px;
 		background: var(--card);
@@ -240,24 +226,6 @@
 	.cell.on {
 		box-shadow: inset 0 0 0 2px var(--accent);
 	}
-	.codes {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 1px;
-		min-height: 15px;
-	}
-	.codes i,
-	.key i {
-		font-style: normal;
-		font-weight: 700;
-		font-size: 0.66rem;
-		line-height: 15px;
-		padding: 0 3px;
-		border-radius: 4px;
-		background: var(--tone-soft);
-		color: var(--tone-ink);
-	}
 	.dots {
 		display: flex;
 		gap: 2px;
@@ -268,13 +236,6 @@
 		height: 5px;
 		border-radius: 50%;
 		background: var(--ink);
-	}
-	.key {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 10px;
-		margin: 8px 0 12px;
-		font-size: 0.8rem;
 	}
 	.chosen {
 		margin-top: 12px;

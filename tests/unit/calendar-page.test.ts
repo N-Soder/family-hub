@@ -4,13 +4,12 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { seededDb, perth } from '../helpers';
-import { dayOverride, dayType, member, occurrence, routineTemplate } from '../../src/lib/server/db/schema';
+import { dayOverride, dayType, member } from '../../src/lib/server/db/schema';
 import type { DB } from '../../src/lib/server/db';
 import { syncCalendarDays } from '../../src/lib/server/domain/calendar-days';
-import { calendarQuery, dayTypeCodes, monthPage, searchPage, searchQuery, weekLabel, weekPage, SEARCH_PAST } from '../../src/lib/server/domain/calendar-page';
+import { calendarQuery, monthPage, searchPage, searchQuery, weekLabel, weekPage, SEARCH_PAST } from '../../src/lib/server/domain/calendar-page';
 
-// The Calendar tab (ADR-45). Seed: Ari, with Sunday-to-Saturday day types
-// Home, Daycare, Swimming, Daycare, Home, Daycare, Home.
+// The Calendar tab (ADR-45, ADR-46). Seed: one child, Ari.
 const TZ = 'Australia/Perth';
 const NOW = perth('2026-12-03', '12:00'); // Thursday
 
@@ -39,14 +38,10 @@ const dir = feedDir([
 ]);
 
 let db: DB;
-let ari: number;
-const typeId = (name: string) => db.select().from(dayType).where(eq(dayType.name, name)).get()!.id;
 beforeEach(async () => {
 	db = await seededDb();
-	ari = db.select().from(member).where(eq(member.kind, 'child')).get()!.id;
 });
 
-const where = (days: ReturnType<typeof weekPage>['days'], date: string) => days.find((d) => d.date === date)!.cover.map((c) => c.dayType);
 const titles = (days: ReturnType<typeof weekPage>['days'], date: string) => days.find((d) => d.date === date)!.events.map((e) => e.title);
 
 describe('calendar week', () => {
@@ -74,43 +69,21 @@ describe('calendar week', () => {
 		expect(weekPage(db, { dir, tz: TZ, now: NOW, date: '2026-12-08' }).prev).toBe('2026-12-03');
 	});
 
-	it('coverage ahead: adult pick, then calendar (past the 14 synced days too), then the weekly pattern', () => {
+	it('day type events are listed like any other (ADR-46)', () => {
 		const w = weekPage(db, { dir, tz: TZ, now: NOW });
-		expect(where(w.days, '2026-12-05')).toEqual(['Home']); // pattern, Saturday
-		expect(where(w.days, '2026-12-04')).toEqual(['Home']); // "Ari: Home" over Friday's Daycare
-		expect(titles(w.days, '2026-12-04')).toEqual(['Grandma staying']); // the coverage line says it
-		expect(where(w.days, '2026-12-03')).toEqual(['Swimming']); // a timed "Swimming" event
-		expect(titles(w.days, '2026-12-03')).toContain('Swimming'); // keeps its time in the list
-		const march = weekPage(db, { dir, tz: TZ, now: NOW, date: '2027-03-02' });
-		expect(where(march.days, '2027-03-02')).toEqual(['Home']); // Tuesday is Swimming by pattern
-
-		db.insert(dayOverride).values({ memberId: ari, localDate: '2026-12-04', dayTypeId: typeId('Daycare'), source: 'admin' }).run();
-		const picked = weekPage(db, { dir, tz: TZ, now: NOW });
-		expect(where(picked.days, '2026-12-04')).toEqual(['Daycare']);
-		expect(titles(picked.days, '2026-12-04')).toContain('Ari: Home'); // disagrees, so it stays visible
+		expect(titles(w.days, '2026-12-04')).toEqual(['Grandma staying', 'Ari: Home']);
 	});
 
-	it('past days show only what is on record, never the weekly pattern', () => {
-		const template = db.select().from(routineTemplate).where(eq(routineTemplate.memberId, ari)).get()!;
-		db.insert(occurrence).values({ templateId: template.id, localDate: '2026-12-01', dayTypeId: typeId('Home'), generatedAt: NOW.toISOString() }).run();
-		const w = weekPage(db, { dir, tz: TZ, now: NOW });
-		expect(where(w.days, '2026-11-30')).toEqual([]);
-		expect(where(w.days, '2026-12-01')).toEqual(['Home']);
-	});
-
-	it('uses the weekly pattern before a generated fallback today and keeps saved calendar days on partial reads', () => {
-		const template = db.select().from(routineTemplate).where(eq(routineTemplate.memberId, ari)).get()!;
-		db.insert(occurrence).values({ templateId: template.id, localDate: '2026-12-03', dayTypeId: typeId('Swimming'), generatedAt: NOW.toISOString() }).run();
-		expect(where(weekPage(db, { tz: TZ, now: NOW }).days, '2026-12-03')).toEqual(['Home']);
-
+	it('a calendar that fails to read is reported and keeps the saved calendar day', () => {
 		const partial = feedDir([allDay('home', '20261203', '20261204', 'Ari: Home')]);
 		fs.writeFileSync(path.join(partial, 'feeds.json'), JSON.stringify({ feeds: [
 			{ id: 'fam', name: 'Family' }, { id: 'missing', name: 'Ari' }
 		] }));
-		db.insert(dayOverride).values({ memberId: ari, localDate: '2026-12-03', dayTypeId: typeId('Daycare'), source: 'calendar' }).run();
+		const ari = db.select().from(member).where(eq(member.kind, 'child')).get()!.id;
+		const daycare = db.select().from(dayType).where(eq(dayType.name, 'Daycare')).get()!.id;
+		db.insert(dayOverride).values({ memberId: ari, localDate: '2026-12-03', dayTypeId: daycare, source: 'calendar' }).run();
 		const w = weekPage(db, { dir: partial, tz: TZ, now: NOW });
 		expect(w.error).toContain('Ari');
-		expect(where(w.days, '2026-12-03')).toEqual(['Daycare']);
 		expect(titles(w.days, '2026-12-03')).toEqual(['Ari: Home']);
 		expect(syncCalendarDays(db, partial, TZ, '2026-12-03').changed).toEqual([]);
 	});
@@ -127,10 +100,10 @@ describe('calendar week', () => {
 		}
 	});
 
-	it('without a calendar the week still shows who is where from today', () => {
+	it('without a calendar the week is seven empty days', () => {
 		const w = weekPage(db, { tz: TZ, now: NOW });
 		expect(w.connected).toBe(false);
-		expect(where(w.days, '2026-12-05')).toEqual(['Home']);
+		expect(w.days).toHaveLength(7);
 		expect(w.days.every((d) => d.events.length === 0)).toBe(true);
 	});
 });
@@ -142,15 +115,10 @@ describe('calendar month', () => {
 		expect([m.cells[0].date, m.cells.at(-1)!.date, m.cells.length]).toEqual(['2026-11-30', '2027-01-03', 35]);
 		expect(m.cells.filter((c) => c.inMonth)).toHaveLength(31);
 		expect(m.day.events.map((e) => e.title)).toEqual(['Dentist (Ari)', 'Football']);
-		expect(m).toMatchObject({ prev: '2026-11-01', next: '2027-01-01', current: true, kids: [{ id: ari, name: 'Ari' }] });
-		expect(m.codes.map((c) => c.code).sort()).toEqual(['D', 'H', 'S']);
+		expect(m).toMatchObject({ prev: '2026-11-01', next: '2027-01-01', current: true });
 		expect(monthPage(db, { dir, tz: TZ, now: NOW, date: '2027-01-09' }).prev).toBe('2026-12-03');
 	});
 
-	it('day type codes grow until they tell the names apart', () => {
-		expect(dayTypeCodes(['Home', 'Daycare', 'Swimming', 'school', 'Holiday'])).toEqual(['Hom', 'D', 'Sw', 'Sc', 'Hol']);
-		expect(new Set(dayTypeCodes(['Home', 'Homework', 'Home office', 'HO2'])).size).toBe(4);
-	});
 });
 
 describe('calendar search', () => {

@@ -27,7 +27,8 @@ test('calendar: week, back and forward, month, search', async ({ page }) => {
 	await expect(views.getByRole('link', { name: 'Week' })).toHaveAttribute('aria-current', 'page');
 	await expect(page.locator('ol.week > li')).toHaveCount(7);
 	await expect(page.locator('ol.week > li.today')).toContainText('Swim lessons');
-	await expect(page.locator('ol.week > li.today')).toContainText('Ari ·');
+	// Only what the calendars say: no routine day types (ADR-46).
+	await expect(page.locator('ol.week > li.today')).not.toContainText('Ari ·');
 	if (SHOTS) await page.screenshot({ path: `${SHOTS}/calendar-week.png`, fullPage: true });
 
 	// Back a week and home again.

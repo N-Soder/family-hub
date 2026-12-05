@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Glyph from './Glyph.svelte';
 	import type { PageDay } from '$lib/server/domain/calendar-page';
-	// One date on the Calendar tab (ADR-45): who is where, then what is on.
+	// One date on the Calendar tab (ADR-45): what is on.
 	let { day }: { day: PageDay } = $props();
 </script>
 
@@ -10,13 +10,6 @@
 	<b>{day.day}</b>
 </div>
 <div class="what">
-	{#if day.cover.length}
-		<ul class="cover" aria-label="Who is where">
-			{#each day.cover as c (c.memberId)}
-				<li class="pill tone-{c.tone}">{c.name} · {c.dayType}</li>
-			{/each}
-		</ul>
-	{/if}
 	{#if day.events.length}
 		<ul class="events">
 			{#each day.events as e (e.key)}
@@ -66,16 +59,6 @@
 		list-style: none;
 		margin: 0;
 		padding: 0;
-	}
-	.cover {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 5px;
-	}
-	.cover li {
-		padding: 1px 8px;
-		border-radius: 8px;
-		font-size: 0.78rem;
 	}
 	.events {
 		display: flex;
