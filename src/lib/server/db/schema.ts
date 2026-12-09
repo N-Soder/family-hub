@@ -80,7 +80,9 @@ export const occurrence = sqliteTable(
 		templateId: integer('template_id').notNull().references(() => routineTemplate.id),
 		localDate: text('local_date').notNull(),
 		dayTypeId: integer('day_type_id').references(() => dayType.id),
-		generatedAt: text('generated_at').notNull()
+		generatedAt: text('generated_at').notNull(),
+		// A grown-up's surprise: this routine's "All done!" star is a rainbow (ADR-52).
+		rainbow: integer('rainbow', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [uniqueIndex('occurrence_template_date').on(t.templateId, t.localDate)]
 );

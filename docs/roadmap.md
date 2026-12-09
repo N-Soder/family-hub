@@ -314,7 +314,10 @@ Waiting on the owner:
     star colour floods the screen from the last card and pulls back into a 300 px solid star; the
     burst uses all six star colours; it plays even with Reduce Motion on. The kid view now reloads
     into a new build within a minute of a deploy (ADR-49). The progress stars stay yellow once finished (ADR-50). Twelve star colours, with the
-    colour's name shown (ADR-51). `tests/e2e/kid-view.spec.ts`. Not yet: seen on the iPad.
+    colour's name shown (ADR-51).
+37. ✅ **Rainbow star (ADR-52), built 2026-12-09.** Migration 0012 (`occurrence.rainbow`). A phone
+    switch on Routines makes a routine's "All done!" star a rainbow. `tests/unit/rainbow.test.ts`,
+    `tests/e2e/rainbow.spec.ts`. Not yet: seen on the iPad. `tests/e2e/kid-view.spec.ts`. Not yet: seen on the iPad.
 
 ## Stage 2
 

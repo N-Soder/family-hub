@@ -138,6 +138,15 @@
 				<h3>{r.template.name}</h3>
 				<span class="muted">{span(r.template.windowStart, r.template.windowEnd)}</span>
 				{#if r.running}<span class="pill live tone-1"><span class="dot"></span>On the wall now</span>{/if}
+				<!-- ADR-52: a surprise rainbow "All done!" star. Phones only, so it never shows on the kids' tablet. -->
+				{#if b.member.kind === 'child'}
+					<form method="POST" action="?/rainbow" use:enhance={keep()} class="rainbow-form">
+						<input type="hidden" name="occurrenceId" value={r.occurrence.id} />
+						<button class="rainbow" class:on={r.occurrence.rainbow} name="on" value={r.occurrence.rainbow ? '0' : '1'} aria-pressed={r.occurrence.rainbow}>
+							<span class="rb-star" aria-hidden="true"></span>{r.occurrence.rainbow ? 'Rainbow star on' : 'Rainbow star'}
+						</button>
+					</form>
+				{/if}
 			</div>
 			<ul class="card steps">
 				{#each r.steps as s, si (s.id)}
@@ -170,6 +179,42 @@
 {/each}
 
 <style>
+	.rainbow-form {
+		margin-left: auto;
+	}
+	.rainbow {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 4px 12px 4px 8px;
+		border-radius: 999px;
+		border: 1.5px solid var(--line-strong);
+		background: var(--card);
+		color: var(--muted);
+		font-size: 0.85rem;
+	}
+	.rainbow.on {
+		color: var(--ink);
+		border-color: var(--ink);
+		font-weight: 600;
+	}
+	.rb-star {
+		width: 20px;
+		height: 20px;
+		background: var(--line-strong);
+		mask: var(--star-mask) center / contain no-repeat;
+		-webkit-mask: var(--star-mask) center / contain no-repeat;
+	}
+	.rainbow.on .rb-star {
+		background: var(--rainbow);
+	}
+	/* Not on a tablet or a computer, so the kids never see it (ADR-52). */
+	@media (min-width: 700px) {
+		.rainbow-form {
+			display: none;
+		}
+	}
 	.kidlink {
 		display: inline-flex;
 		align-items: center;

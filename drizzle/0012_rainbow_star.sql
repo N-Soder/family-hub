@@ -1,0 +1,1 @@
+ALTER TABLE `occurrence` ADD `rainbow` integer DEFAULT false NOT NULL;
