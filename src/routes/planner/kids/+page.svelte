@@ -797,14 +797,6 @@
 			opacity: 1;
 		}
 	}
-	@keyframes glow-fade {
-		from {
-			opacity: 0.35;
-		}
-		to {
-			opacity: 1;
-		}
-	}
 	.yay {
 		font-family: var(--serif);
 		font-variation-settings: 'SOFT' 100, 'WONK' 1;
@@ -846,31 +838,14 @@
 			opacity: 0;
 		}
 	}
+	/* Reduce Motion calms the cards only. The "All done!" moment always plays in full: the owner's
+	   iPad has Reduce Motion on and wants the flood anyway (ADR-48). */
 	@media (prefers-reduced-motion: reduce) {
 		.step,
 		.step.pop,
-		.step.wiggle,
-		.big,
-		.party,
-		.yay,
-		.sub {
+		.step.wiggle {
 			animation: none;
 			transition: none;
-		}
-		/* No flood: the star is simply there. */
-		.flood {
-			display: none;
-		}
-		.big {
-			opacity: 1;
-		}
-		/* Without the burst's flight its stars would sit in a heap on the big one. */
-		.fly {
-			display: none;
-		}
-		/* Calmer: the glow only fades, nothing moves. */
-		.halo {
-			animation-name: glow-fade;
 		}
 	}
 </style>

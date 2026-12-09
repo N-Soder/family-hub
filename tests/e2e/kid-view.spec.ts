@@ -84,11 +84,14 @@ test('kid view: a finished routine stays finished, and its stars take the "All d
 	}
 
 	const star = page.locator('.party .big');
+	// The flood plays even with Reduce Motion on (ADR-48).
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await expect(star).toBeVisible();
 	const colourOf = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
 	const colour = await colourOf('.party .big svg');
 	// ADR-48: a 300 px star, and the flood before it is the same colour.
 	await expect(page.locator('.party .big svg')).toHaveAttribute('width', '300');
+	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).animationName)).toContain('flood');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(colour);
 
 	// Tap it away (past the guard against a stray tap).
