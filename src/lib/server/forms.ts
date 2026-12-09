@@ -94,6 +94,7 @@ export const timerForm = z.object({
 
 export const overrideForm = z.object({ memberId: id, dayTypeId: z.union([z.literal(''), id]) });
 export const stepToggleForm = z.object({ stepId: id, done: z.enum(['1', '0']).transform((v) => v === '1') });
+export const rainbowForm = z.object({ occurrenceId: id, on: z.enum(['1', '0']).transform((v) => v === '1') });
 export const deviceForm = z.object({
 	id: z.string().trim().regex(/^[a-z][a-z0-9_-]{1,31}$/, 'Lowercase letters, digits, - or _; start with a letter'),
 	name: title

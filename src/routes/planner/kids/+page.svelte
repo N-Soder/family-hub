@@ -56,7 +56,12 @@
 		setItem: (k: string, v: string) => localStorage.setItem(k, v)
 	};
 	let starColour = $state<StarColour>('sun');
-	const starName = $derived(starColour[0].toUpperCase() + starColour.slice(1));
+	// A grown-up can make this routine's star a rainbow from their phone (ADR-52). Only the big
+	// star and the one by "All done!"; the progress row stays yellow.
+	const rainbow = $derived(Boolean(routine?.rainbow));
+	const starName = $derived(rainbow ? 'Rainbow' : starColour[0].toUpperCase() + starColour.slice(1));
+	// Halo and name shade for a rainbow: one calm colour from the set.
+	const starVar = $derived(rainbow ? 'var(--periwinkle)' : `var(--${starColour})`);
 	$effect(() => {
 		if (kid && routine && allDone) starColour = starColourFor(starStore, kid.id, routine.id);
 	});
@@ -359,7 +364,7 @@
 
 	{#if celebrate}
 		<!-- ADR-48: the colour floods the screen from the last card, then pulls back into the star. -->
-		<button class="party" onclick={closeParty} aria-label="All done! Tap to close" style:--star={`var(--${starColour})`} style:--fx={`${floodFrom.x}%`} style:--fy={`${floodFrom.y}%`}>
+		<button class="party" class:rainbow onclick={closeParty} aria-label="All done! Tap to close" style:--star={starVar} style:--fx={`${floodFrom.x}%`} style:--fy={`${floodFrom.y}%`}>
 			<span class="flood" aria-hidden="true"></span>
 			<span class="burst" aria-hidden="true">
 				{#each STARS as st, i (i)}
@@ -368,14 +373,14 @@
 			</span>
 			<span class="big">
 				<span class="halo" aria-hidden="true"></span>
-				<Glyph name="star" size={300} />
+				{#if rainbow}<span class="rainbow-star" style:--s="300px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={300} />{/if}
 			</span>
 			<span class="cname">{starName}</span>
 			<span class="yay">All done!</span>
 			<span class="sub">Great job, {kid?.name}!</span>
 		</button>
 	{/if}
-	{#if allDone && !celebrate}<p class="finished" style:--star={`var(--${starColour})`}><span class="small-star"><Glyph name="star" size={28} /></span> All done! <span class="cname-small">{starName}</span></p>{/if}
+	{#if allDone && !celebrate}<p class="finished" class:rainbow style:--star={starVar}><span class="small-star">{#if rainbow}<span class="rainbow-star" style:--s="28px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={28} />{/if}</span> All done! <span class="cname-small">{starName}</span></p>{/if}
 </div>
 
 <style>
@@ -834,6 +839,37 @@
 		line-height: 1;
 		color: color-mix(in srgb, var(--star) 65%, var(--ink));
 		margin-top: 6px;
+	}
+	/* Rainbow (ADR-52): the flood is a colour wheel, the star is masked from a turning one. */
+	.party.rainbow .flood {
+		background: var(--rainbow);
+	}
+	.rainbow-star {
+		display: block;
+		position: relative;
+		width: var(--s);
+		height: var(--s);
+		overflow: hidden;
+		mask: var(--star-mask) center / contain no-repeat;
+		-webkit-mask: var(--star-mask) center / contain no-repeat;
+	}
+	.rainbow-star > span {
+		position: absolute;
+		inset: -25%;
+		background: var(--rainbow);
+		animation: turn 6s linear infinite;
+	}
+	@keyframes turn {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	.rainbow .cname,
+	.rainbow .cname-small {
+		background: linear-gradient(90deg, var(--tomato), var(--sun), var(--leaf), var(--sky), var(--plum), var(--berry));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
 	}
 	.cname-small {
 		font-family: var(--sans);

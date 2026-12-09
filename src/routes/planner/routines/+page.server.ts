@@ -1,8 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
-import { dayTypes, regenerateToday, retimeFromPlanner, setOverride, syncCalendarDays, timerFromPlanner, today, todayBoard, toggleFromPlanner } from '$lib/server/planner';
-import { overrideForm, parseForm, retimeForm, stepToggleForm, timerForm } from '$lib/server/forms';
+import { dayTypes, regenerateToday, retimeFromPlanner, setOverride, setRainbow, syncCalendarDays, timerFromPlanner, today, todayBoard, toggleFromPlanner } from '$lib/server/planner';
+import { overrideForm, parseForm, rainbowForm, retimeForm, stepToggleForm, timerForm } from '$lib/server/forms';
 import { env } from '$lib/server/env';
 
 // Routines tab: today's routines per child, tick from the phone. The calendar has its own tab.
@@ -21,6 +21,12 @@ export const actions: Actions = {
 		const p = parseForm(stepToggleForm, await request.formData());
 		if (!p.success) return fail(400, { error: 'Bad step' });
 		if (!toggleFromPlanner(db(), p.data.stepId, p.data.done)) return fail(400, { error: 'That step is gone. Reload the page.' });
+	},
+	/** A child's routine today: the "All done!" star will be a rainbow (ADR-52). */
+	rainbow: async ({ request }) => {
+		const p = parseForm(rainbowForm, await request.formData());
+		if (!p.success) return fail(400, { error: 'Bad routine' });
+		if (!setRainbow(db(), p.data.occurrenceId, p.data.on)) return fail(400, { error: 'That routine is not today’s. Reload the page.' });
 	},
 	/** A baby's plan: correct when a ticked step happened. */
 	retime: async ({ request }) => {

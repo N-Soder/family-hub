@@ -164,6 +164,19 @@ export function syncTemplateToday(db: DB, templateId: number, now = new Date()):
 	changed(t.memberId, [], true);
 }
 
+/** A rainbow "All done!" star for one of today's routines, on or off (ADR-52). False when the
+    routine is not today's (a stale or crafted form). The kid view picks it up live. */
+export function setRainbow(db: DB, occurrenceId: number, on: boolean, now = new Date()): boolean {
+	const res = db
+		.update(occurrence)
+		.set({ rainbow: on })
+		.where(and(eq(occurrence.id, occurrenceId), eq(occurrence.localDate, today(now))))
+		.run();
+	if (!res.changes) return false;
+	publish({ type: 'change', memberId: null, reason: 'planner' });
+	return true;
+}
+
 /** Tick or untick from the Planner. False when there is no such step (a stale or crafted form). */
 export function toggleFromPlanner(db: DB, stepId: number, done: boolean): boolean {
 	if (!db.select({ id: occurrenceStep.id }).from(occurrenceStep).where(eq(occurrenceStep.id, stepId)).get()) return false;
