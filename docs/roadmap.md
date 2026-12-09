@@ -312,7 +312,8 @@ Waiting on the owner:
     `tests/unit/toggle.test.ts`, `tests/e2e/kid-view.spec.ts`. Not yet: deployed; tried on the iPad.
 36. ✅ **Kid view: colour flood into a bigger star (ADR-48), built 2026-12-09.** No migration. The
     star colour floods the screen from the last card and pulls back into a 300 px solid star; the
-    burst uses all six star colours. `tests/e2e/kid-view.spec.ts`. Not yet: tried on the iPad.
+    burst uses all six star colours; it plays even with Reduce Motion on. The kid view now reloads
+    into a new build within a minute of a deploy (ADR-49). `tests/e2e/kid-view.spec.ts`. Not yet: seen on the iPad.
 
 ## Stage 2
 

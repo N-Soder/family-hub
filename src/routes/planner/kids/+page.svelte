@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { deserialize } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
+	import { updated } from '$app/state';
 	import { onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
 	import Glyph from '$lib/components/Glyph.svelte';
@@ -57,6 +58,11 @@
 	let starColour = $state<StarColour>('sun');
 	$effect(() => {
 		if (kid && routine && allDone) starColour = starColourFor(starStore, kid.id, routine.id);
+	});
+	// The tablet keeps this page open for days, so a deploy would never reach it. Kit checks for a
+	// new build every minute (svelte.config.js); reload into it, but not over a celebration.
+	$effect(() => {
+		if (updated.current && !celebrate) location.reload();
 	});
 	let celebratedAt = 0;
 	// The same finger's click lands on the overlay as it opens; only later taps close it, once the
@@ -703,6 +709,7 @@
 		position: fixed;
 		inset: 0;
 		z-index: 10;
+		overflow: hidden;
 		border: none;
 		border-radius: 0;
 		/* What is left once the flood has gone: a faint wash of the star's colour. */
@@ -717,11 +724,18 @@
 		animation: fade 0.3s ease;
 	}
 	/* Whole screen in the colour, from the card just ticked... */
+	/* A circle centred on the card, big enough to cover the screen from any corner, scaled up from
+	   nothing. Transform only (no clip-path or var() in the keyframes): cheap and safe in Safari. */
 	.flood {
 		position: absolute;
-		inset: 0;
+		left: var(--fx);
+		top: var(--fy);
+		width: 300vmax;
+		height: 300vmax;
+		margin: -150vmax 0 0 -150vmax;
+		border-radius: 50%;
 		background: var(--star);
-		clip-path: circle(0 at var(--fx) var(--fy));
+		transform: scale(0);
 		animation:
 			flood 0.5s cubic-bezier(0.5, 0, 0.6, 1) forwards,
 			gone 0s 0.62s forwards;
@@ -729,7 +743,7 @@
 	}
 	@keyframes flood {
 		to {
-			clip-path: circle(150% at var(--fx) var(--fy));
+			transform: scale(1);
 		}
 	}
 	@keyframes gone {
