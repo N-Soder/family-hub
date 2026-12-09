@@ -6,7 +6,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import { cue, releaseAudio, setSoundOn, soundOn, unlockAudio } from '$lib/kid-feedback';
 	import { KIDS_KEY } from '$lib/prefs';
-	import { starColourFor, type StarColour } from '$lib/star-colour';
+	import { STAR_COLOURS, starColourFor, type StarColour } from '$lib/star-colour';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
 
@@ -59,8 +59,11 @@
 		if (kid && routine && allDone) starColour = starColourFor(starStore, kid.id, routine.id);
 	});
 	let celebratedAt = 0;
-	// The same finger's click lands on the overlay as it opens; only later taps close it.
-	const closeParty = () => Date.now() - celebratedAt > 1200 && (celebrate = false);
+	// The same finger's click lands on the overlay as it opens; only later taps close it, once the
+	// colour has pulled back into the star (ADR-48).
+	const closeParty = () => Date.now() - celebratedAt > 1600 && (celebrate = false);
+	// Where the colour floods from: the middle of the card that finished the routine, in % of the screen.
+	let floodFrom = $state({ x: 50, y: 50 });
 	let celebrateTimer: ReturnType<typeof setTimeout> | undefined;
 	let hintFor = $state<number | null>(null);
 	let hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -77,6 +80,8 @@
 			// Finished: drop any hold to undo still running on another card, and its hint.
 			for (const [id, press] of presses) if (press.done) end(id);
 			hintFor = null;
+			const r = document.querySelector(`[data-step="${stepId}"]`)?.getBoundingClientRect();
+			if (r) floodFrom = { x: ((r.left + r.width / 2) / innerWidth) * 100, y: ((r.top + r.height / 2) / innerHeight) * 100 };
 			cue('allDone', sound);
 			celebrate = true;
 			celebratedAt = Date.now();
@@ -251,7 +256,8 @@
 		};
 	});
 
-	const STARS = Array.from({ length: 14 }, (_, i) => ({ a: (i / 14) * 360, d: 140 + (i % 3) * 70, t: i % 5 }));
+	// The burst after the star lands: every star colour, not just this one's (ADR-48).
+	const STARS = Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * 360, d: 200 + (i % 3) * 80, c: STAR_COLOURS[i % STAR_COLOURS.length] }));
 </script>
 
 <svelte:head><title>Family Hub · Kids</title></svelte:head>
@@ -306,6 +312,7 @@
 				<li>
 					<button
 						class="step tone-{i % 5}"
+						data-step={s.id}
 						class:done
 						class:locked={allDone}
 						class:pop={popped === s.id}
@@ -344,15 +351,17 @@
 	</button>
 
 	{#if celebrate}
-		<button class="party" onclick={closeParty} aria-label="All done! Tap to close">
+		<!-- ADR-48: the colour floods the screen from the last card, then pulls back into the star. -->
+		<button class="party" onclick={closeParty} aria-label="All done! Tap to close" style:--star={`var(--${starColour})`} style:--fx={`${floodFrom.x}%`} style:--fy={`${floodFrom.y}%`}>
+			<span class="flood" aria-hidden="true"></span>
 			<span class="burst" aria-hidden="true">
 				{#each STARS as st, i (i)}
-					<span class="fly tone-{st.t}" style:--a={`${st.a}deg`} style:--d={`${st.d}px`}><Glyph name="star" size={44} /></span>
+					<span class="fly" style:--tone={`var(--${st.c})`} style:--a={`${st.a}deg`} style:--d={`${st.d}px`}><Glyph name="star" size={48} /></span>
 				{/each}
 			</span>
-			<span class="big" style:--star={`var(--${starColour})`}>
+			<span class="big">
 				<span class="halo" aria-hidden="true"></span>
-				<Glyph name="star" size={150} />
+				<Glyph name="star" size={300} />
 			</span>
 			<span class="yay">All done!</span>
 			<span class="sub">Great job, {kid?.name}!</span>
@@ -696,7 +705,8 @@
 		z-index: 10;
 		border: none;
 		border-radius: 0;
-		background: color-mix(in srgb, var(--bg) 88%, transparent);
+		/* What is left once the flood has gone: a faint wash of the star's colour. */
+		background: color-mix(in srgb, color-mix(in srgb, var(--star) 16%, var(--bg)) 92%, transparent);
 		backdrop-filter: blur(6px);
 		color: var(--ink);
 		display: flex;
@@ -706,11 +716,55 @@
 		gap: 10px;
 		animation: fade 0.3s ease;
 	}
+	/* Whole screen in the colour, from the card just ticked... */
+	.flood {
+		position: absolute;
+		inset: 0;
+		background: var(--star);
+		clip-path: circle(0 at var(--fx) var(--fy));
+		animation:
+			flood 0.5s cubic-bezier(0.5, 0, 0.6, 1) forwards,
+			gone 0s 0.62s forwards;
+		pointer-events: none;
+	}
+	@keyframes flood {
+		to {
+			clip-path: circle(150% at var(--fx) var(--fy));
+		}
+	}
+	@keyframes gone {
+		to {
+			opacity: 0;
+		}
+	}
+	/* ...then the star, big enough to cover it, shrinks to size. Solid, twice the old 150 px. */
 	.big {
 		color: var(--star, var(--sun));
 		--glyph-bg: var(--star, var(--sun));
-		--glyph-bg-opacity: 0.5;
-		animation: bounce 0.9s cubic-bezier(0.3, 1.8, 0.5, 1);
+		--glyph-bg-opacity: 1;
+		opacity: 0;
+		will-change: transform;
+		animation: retract 0.85s 0.6s cubic-bezier(0.7, 0, 0.25, 1.25) forwards;
+	}
+	@keyframes retract {
+		from {
+			opacity: 1;
+			transform: scale(18);
+		}
+		to {
+			opacity: 1;
+			transform: scale(1);
+		}
+	}
+	.yay,
+	.sub {
+		animation: rise 0.4s 1.3s both;
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
 	}
 	/* While it stays up, a glow in the star's own colour slowly breathes behind it. Transform and
 	   opacity only, so it is cheap on a tablet. */
@@ -726,12 +780,12 @@
 		left: 50%;
 		z-index: -1;
 		pointer-events: none;
-		width: 380px;
-		height: 380px;
-		margin: -190px;
+		width: 640px;
+		height: 640px;
+		margin: -320px;
 		border-radius: 50%;
 		background: radial-gradient(circle, color-mix(in srgb, var(--star) 45%, transparent), transparent 70%);
-		animation: breathe 4s ease-in-out infinite alternate;
+		animation: breathe 4s 1.3s ease-in-out infinite alternate both;
 	}
 	@keyframes breathe {
 		from {
@@ -769,11 +823,12 @@
 	}
 	.fly {
 		position: absolute;
-		left: -22px;
-		top: -22px;
+		left: -24px;
+		top: -24px;
 		color: var(--tone);
 		--glyph-bg: var(--tone);
-		animation: fly 1.2s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+		opacity: 0;
+		animation: fly 1.2s 1.35s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
 	}
 	@keyframes fly {
 		from {
@@ -785,14 +840,7 @@
 			opacity: 0;
 		}
 	}
-	@keyframes bounce {
-		from {
-			transform: scale(0.2) rotate(-30deg);
-		}
-		to {
-			transform: scale(1) rotate(0);
-		}
-	}
+
 	@keyframes fade {
 		from {
 			opacity: 0;
@@ -803,9 +851,18 @@
 		.step.pop,
 		.step.wiggle,
 		.big,
-		.party {
+		.party,
+		.yay,
+		.sub {
 			animation: none;
 			transition: none;
+		}
+		/* No flood: the star is simply there. */
+		.flood {
+			display: none;
+		}
+		.big {
+			opacity: 1;
 		}
 		/* Without the burst's flight its stars would sit in a heap on the big one. */
 		.fly {
