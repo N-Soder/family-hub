@@ -61,7 +61,9 @@ test('kid view: tap to tick, hold to undo, hold to leave', async ({ page }) => {
 	await expect(page).toHaveURL(/\/planner\/lists$/);
 });
 
-test('kid view: a finished routine stays finished, and its stars take the "All done!" colour', async ({ page }) => {
+const SUN = 'rgb(244, 167, 44)';
+
+test('kid view: a finished routine stays finished, and its "All done!" star keeps one colour', async ({ page }) => {
 	await page.goto('/planner/login');
 	await page.getByLabel('PIN').fill(PIN);
 	await page.getByRole('button', { name: 'Unlock' }).click();
@@ -99,7 +101,7 @@ test('kid view: a finished routine stays finished, and its stars take the "All d
 	await page.locator('.party').click();
 	await expect(star).toBeHidden();
 	expect(await colourOf('.finished .small-star svg')).toBe(colour);
-	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(colour);
+	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(SUN); // ADR-50: the row stays yellow
 
 	// Neither a hold nor the keyboard unticks it now, so the star cannot be earned twice.
 	const card = cards.last();
@@ -132,5 +134,5 @@ test('kid view: a finished routine stays finished, and its stars take the "All d
 	await page.reload();
 	await expect(page.locator('.step[aria-pressed="true"]')).toHaveCount(n);
 	await expect.poll(() => colourOf('.finished .small-star svg')).toBe(colour);
-	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(colour);
+	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(SUN); // ADR-50: the row stays yellow
 });

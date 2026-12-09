@@ -305,8 +305,8 @@
 			<h2 class="rname">{routine.name}</h2>
 		{/if}
 
-		<!-- Yellow as they light up; finished, the row takes the colour of the "All done!" star. -->
-		<div class="stars" role="img" aria-label={`${doneCount} of ${routine.steps.length} done`} style:--lit={allDone ? `var(--${starColour})` : null}>
+		<!-- Yellow as they light up, and still yellow once finished (ADR-50). -->
+		<div class="stars" role="img" aria-label={`${doneCount} of ${routine.steps.length} done`}>
 			{#each routine.steps as s (s.id)}
 				<span class="star" class:lit={isDone(s)}><Glyph name="star" size={34} /></span>
 			{/each}
@@ -505,8 +505,8 @@
 		transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
 	}
 	.star.lit {
-		color: var(--lit, var(--sun));
-		--glyph-bg: var(--lit, var(--sun));
+		color: var(--sun);
+		--glyph-bg: var(--sun);
 		transform: scale(1.15);
 	}
 	.grid {
