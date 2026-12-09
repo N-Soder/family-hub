@@ -56,6 +56,7 @@
 		setItem: (k: string, v: string) => localStorage.setItem(k, v)
 	};
 	let starColour = $state<StarColour>('sun');
+	const starName = $derived(starColour[0].toUpperCase() + starColour.slice(1));
 	$effect(() => {
 		if (kid && routine && allDone) starColour = starColourFor(starStore, kid.id, routine.id);
 	});
@@ -369,11 +370,12 @@
 				<span class="halo" aria-hidden="true"></span>
 				<Glyph name="star" size={300} />
 			</span>
+			<span class="cname">{starName}</span>
 			<span class="yay">All done!</span>
 			<span class="sub">Great job, {kid?.name}!</span>
 		</button>
 	{/if}
-	{#if allDone && !celebrate}<p class="finished"><span class="small-star" style:--star={`var(--${starColour})`}><Glyph name="star" size={28} /></span> All done!</p>{/if}
+	{#if allDone && !celebrate}<p class="finished" style:--star={`var(--${starColour})`}><span class="small-star"><Glyph name="star" size={28} /></span> All done! <span class="cname-small">{starName}</span></p>{/if}
 </div>
 
 <style>
@@ -771,7 +773,8 @@
 		}
 	}
 	.yay,
-	.sub {
+	.sub,
+	.cname {
 		animation: rise 0.4s 1.3s both;
 	}
 	@keyframes rise {
@@ -821,6 +824,22 @@
 	.sub {
 		font-size: 1.6rem;
 		color: var(--muted);
+	}
+	/* The colour's name under the star (ADR-51), in a darker shade of it so pale ones still read. */
+	.cname {
+		font-family: var(--serif);
+		font-variation-settings: 'SOFT' 100, 'WONK' 1;
+		font-weight: 700;
+		font-size: 2.2rem;
+		line-height: 1;
+		color: color-mix(in srgb, var(--star) 65%, var(--ink));
+		margin-top: 6px;
+	}
+	.cname-small {
+		font-family: var(--sans);
+		font-size: 1.1rem;
+		font-weight: 600;
+		color: color-mix(in srgb, var(--star, var(--sun)) 65%, var(--ink));
 	}
 	.burst {
 		position: absolute;

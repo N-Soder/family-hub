@@ -2,9 +2,9 @@
 // colour however often it is undone and finished again; a new one avoids the colours of that
 // child's last few finished routines. Remembered per tablet.
 
-/** Theme colour names (theme.css). Only clearly different ones: no orange beside
-    yellow and red, no teal beside green and blue. */
-export const STAR_COLOURS = ['sun', 'tomato', 'leaf', 'sky', 'plum', 'rose'] as const;
+/** Theme colour names (theme.css), in hue order. Twelve picked by the owner (ADR-51); the closest
+    pairs (tangerine/tomato, aqua/sky, periwinkle/plum) still read apart as a full-screen flood. */
+export const STAR_COLOURS = ['tomato', 'tangerine', 'sun', 'lime', 'leaf', 'teal', 'aqua', 'sky', 'periwinkle', 'plum', 'berry', 'rose'] as const;
 export type StarColour = (typeof STAR_COLOURS)[number];
 
 /** A new star differs from this many before it. */

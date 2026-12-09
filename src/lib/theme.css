@@ -46,6 +46,11 @@
 	/* Extra colours for the kid view's "All done!" star only (not tones). */
 	--leaf: #4a9a3c;
 	--rose: #ee6fb0;
+	--tangerine: #f2762e;
+	--lime: #84b82a;
+	--aqua: #1fa7cf;
+	--periwinkle: #8a86c9;
+	--berry: #b8329e;
 	--serif: 'Fraunces', Georgia, 'Times New Roman', serif;
 	--sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
 	/* `only`: browsers must not darken the page themselves either. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { NO_REPEAT, STAR_COLOURS, starColourFor } from '../../src/lib/star-colour';
 
 const fakeStore = () => {
@@ -24,9 +25,9 @@ describe('star colour', () => {
 
 	it('tracks each child on their own', () => {
 		const store = fakeStore();
-		expect(starColourFor(store, 3, 1, () => 0)).toBe('sun');
-		expect(starColourFor(store, 4, 2, () => 0)).toBe('sun');
-		expect(starColourFor(store, 3, 3, () => 0)).toBe('tomato');
+		expect(starColourFor(store, 3, 1, () => 0)).toBe(STAR_COLOURS[0]);
+		expect(starColourFor(store, 4, 2, () => 0)).toBe(STAR_COLOURS[0]);
+		expect(starColourFor(store, 3, 3, () => 0)).toBe(STAR_COLOURS[1]);
 	});
 
 	it('picks afresh over unreadable storage', () => {
@@ -49,5 +50,11 @@ describe('star colour', () => {
 		const first = starColourFor(blocked, 7, 1, () => 0);
 		expect(starColourFor(blocked, 7, 1, () => 0.9)).toBe(first);
 		expect(starColourFor(blocked, 7, 2, () => 0)).not.toBe(first);
+	});
+
+	it('has twelve colours, each defined in theme.css (ADR-51)', () => {
+		const css = readFileSync(new URL('../../src/lib/theme.css', import.meta.url), 'utf8');
+		expect(STAR_COLOURS).toHaveLength(12);
+		for (const c of STAR_COLOURS) expect(css).toMatch(new RegExp(`--${c}: #[0-9a-f]{6};`));
 	});
 });

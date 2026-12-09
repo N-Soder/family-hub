@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { STAR_COLOURS } from '../../src/lib/star-colour';
 
 // Kid view on a tablet (ADR-27): tap ticks and saves, a long press ticks before the lift, a quick tap on a done card does not untick,
 // a hold does; the tablet stays in kid view until a grown-up holds the exit button.
@@ -95,12 +96,16 @@ test('kid view: a finished routine stays finished, and its "All done!" star keep
 	await expect(page.locator('.party .big svg')).toHaveAttribute('width', '300');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).animationName)).toContain('flood');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(colour);
+	// ADR-51: the colour's name is shown under the star, and again by "All done!" once it closes.
+	const name = (await page.locator('.party .cname').textContent())!;
+	expect(STAR_COLOURS.map((c) => `${c[0].toUpperCase()}${c.slice(1)}`)).toContain(name);
 
 	// Tap it away (past the guard against a stray tap).
 	await page.waitForTimeout(1700);
 	await page.locator('.party').click();
 	await expect(star).toBeHidden();
 	expect(await colourOf('.finished .small-star svg')).toBe(colour);
+	await expect(page.locator('.finished .cname-small')).toHaveText(name);
 	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(SUN); // ADR-50: the row stays yellow
 
 	// Neither a hold nor the keyboard unticks it now, so the star cannot be earned twice.
