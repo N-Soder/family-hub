@@ -87,9 +87,12 @@ test('kid view: a finished routine stays finished, and its stars take the "All d
 	await expect(star).toBeVisible();
 	const colourOf = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).color);
 	const colour = await colourOf('.party .big svg');
+	// ADR-48: a 300 px star, and the flood before it is the same colour.
+	await expect(page.locator('.party .big svg')).toHaveAttribute('width', '300');
+	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(colour);
 
 	// Tap it away (past the guard against a stray tap).
-	await page.waitForTimeout(1300);
+	await page.waitForTimeout(1700);
 	await page.locator('.party').click();
 	await expect(star).toBeHidden();
 	expect(await colourOf('.finished .small-star svg')).toBe(colour);

@@ -310,6 +310,9 @@ Waiting on the owner:
 35. ✅ **Kid view: finished is final (ADR-47), built 2026-12-05.** No migration. A finished
     routine's cards no longer undo, and the progress stars take the "All done!" star's colour.
     `tests/unit/toggle.test.ts`, `tests/e2e/kid-view.spec.ts`. Not yet: deployed; tried on the iPad.
+36. ✅ **Kid view: colour flood into a bigger star (ADR-48), built 2026-12-09.** No migration. The
+    star colour floods the screen from the last card and pulls back into a 300 px solid star; the
+    burst uses all six star colours. `tests/e2e/kid-view.spec.ts`. Not yet: tried on the iPad.
 
 ## Stage 2
 
