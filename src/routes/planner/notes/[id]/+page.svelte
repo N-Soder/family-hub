@@ -244,6 +244,7 @@
 	const alert = $derived(['offline', 'conflict', 'signedOut', 'gone', 'error'].includes(status));
 </script>
 
+<div class="narrow">
 <BackLink href="/planner/notes" label="Notes" />
 
 <p class="status" class:alert role="status" aria-live="polite">{statusText}</p>
@@ -288,7 +289,7 @@
 {/if}
 
 {#if status !== 'gone'}
-	<details class="card" open={!!form?.confirmError}>
+	<details class="card disclose danger" open={!!form?.confirmError}>
 		<summary>Delete note</summary>
 		<form method="POST" action="?/remove">
 			<label class="confirm"><input type="checkbox" name="confirm" /> Yes, delete it for everyone</label>
@@ -297,13 +298,14 @@
 		</form>
 	</details>
 {/if}
+</div>
 
 <style>
 	.status {
 		min-height: 1.4em;
 		margin: 0 0 10px;
 		color: var(--muted);
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	.status.alert {
 		color: var(--warn);
@@ -326,13 +328,13 @@
 		padding: 4px 2px;
 	}
 	.heading {
-		font-size: 1.5rem !important;
+		font-size: var(--text-lg) !important;
 		font-weight: 700;
 		border-bottom: 1px solid var(--line) !important;
 		padding-bottom: 10px !important;
 	}
 	.editor textarea {
-		font-size: 17px; /* 16px+ stops iOS zooming on focus */
+		font-size: var(--text-md); /* 16px+ stops iOS zooming on focus */
 		line-height: 1.5;
 		min-height: 12em;
 		resize: none;
@@ -348,32 +350,25 @@
 		gap: 10px;
 	}
 	.mine textarea {
-		font-size: 16px;
+		font-size: var(--text-md);
 		border: 1.5px solid var(--line-strong);
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		padding: 10px 12px;
 		resize: vertical;
 	}
 	.mine .row {
 		margin: 0;
 	}
-	details summary {
-		font-weight: 600;
-	}
 	details form {
-		margin-top: 12px;
+		margin-top: 4px;
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
 		gap: 12px;
 	}
-	.confirm {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.danger {
+	button.danger {
 		color: var(--warn);
+		min-height: 44px;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;

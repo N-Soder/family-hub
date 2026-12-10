@@ -119,9 +119,9 @@
 						{#each r.steps as s, si (s.id)}
 							<li>
 								<button class="row tone-{si % 5}" class:done={stepDone(s)} aria-pressed={stepDone(s)} onclick={() => toggleStep(s)}>
+									<span class="tick-mark"><Glyph name="check" size={20} /></span>
 									<span class="chip"><Glyph name={s.icon} size={30} /></span>
 									<span class="title">{s.title}</span>
-									<span class="tick">{#if stepDone(s)}<Glyph name="check" size={22} />{/if}</span>
 								</button>
 							</li>
 						{:else}
@@ -159,9 +159,9 @@
 				{#each b.todo as i (i.id)}
 					<li>
 						<button class="row small" class:done={itemDone(i)} aria-pressed={itemDone(i)} onclick={() => toggleItem(i)}>
-							<span class="box">{#if itemDone(i)}<Glyph name="check" size={18} />{/if}</span>
+							<span class="tick-mark"><Glyph name="check" size={20} /></span>
 							<span class="title">{i.title}</span>
-							{#if i.due}<span class="due" class:late={i.late}>{i.due}</span>{/if}
+							{#if i.due}<span class="due-label" class:late={i.late}>{i.due}</span>{/if}
 						</button>
 					</li>
 				{:else}
@@ -177,9 +177,9 @@
 					{#each l.items as i (i.id)}
 						<li>
 							<button class="row small" class:done={itemDone(i)} aria-pressed={itemDone(i)} onclick={() => toggleItem(i)}>
-								<span class="box">{#if itemDone(i)}<Glyph name="check" size={18} />{/if}</span>
+								<span class="tick-mark"><Glyph name="check" size={20} /></span>
 								<span class="title">{i.title}</span>
-								{#if i.due}<span class="due" class:late={i.late}>{i.due}</span>{/if}
+								{#if i.due}<span class="due-label" class:late={i.late}>{i.due}</span>{/if}
 							</button>
 						</li>
 					{:else}
@@ -221,8 +221,9 @@
 
 <style>
 	:global(html) {
-		/* Scale with the screen: readable from across a kitchen on a TV, normal on a tablet. */
-		font-size: clamp(15px, 0.55vw + 10px, 26px);
+		/* Scale with the screen: readable from across a kitchen on a TV, normal on a tablet.
+		   Every size below is a theme token in rem, so it scales with this. */
+		font-size: clamp(16px, 0.6vw + 10.5px, 28px);
 	}
 	.board {
 		min-height: 100vh;
@@ -237,7 +238,8 @@
 			'week week';
 		align-content: start;
 	}
-	@media (max-aspect-ratio: 1/1), (max-width: 760px) {
+	/* Portrait (a tablet on its end) and phones: one column. */
+	@media (max-aspect-ratio: 1/1), (max-width: 640px) {
 		.board {
 			grid-template-columns: minmax(0, 1fr);
 			grid-template-areas: 'head' 'now' 'side' 'week';
@@ -253,12 +255,11 @@
 		flex-wrap: wrap;
 	}
 	h1 {
-		font-size: 2.3rem;
 		margin: 0;
 	}
 	.clock {
 		margin: 0.1rem 0 0;
-		font-size: 1.6rem;
+		font-size: var(--text-lg);
 		font-weight: 600;
 		color: var(--muted);
 		display: flex;
@@ -268,7 +269,7 @@
 	.live {
 		width: 0.55rem;
 		height: 0.55rem;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--line-strong);
 	}
 	.live.on {
@@ -281,10 +282,10 @@
 		color: var(--ink);
 	}
 	.temp {
-		font: 700 2.2rem/1 var(--sans);
+		font: 700 var(--text-xl) / 1 var(--sans);
 	}
 	.range {
-		font-size: 1rem;
+		font-size: var(--text-md);
 		font-weight: 500;
 		color: var(--muted);
 		margin-left: 0.6rem;
@@ -297,29 +298,23 @@
 		display: inline-block;
 		font-weight: 700;
 	}
-	.now {
-		grid-area: now;
+	.now,
+	.side {
 		display: grid;
 		gap: 1rem;
 		align-content: start;
+	}
+	.now {
+		grid-area: now;
 	}
 	.side {
 		grid-area: side;
-		display: grid;
-		gap: 1rem;
-		align-content: start;
-	}
-	.week {
-		grid-area: week;
 	}
 	.card {
-		background: var(--card);
-		border-radius: 18px;
-		box-shadow: var(--shadow);
+		margin: 0;
 		padding: 1rem 1.1rem;
 	}
 	h2 {
-		font-size: 1.35rem;
 		margin: 0 0 0.4rem;
 		display: flex;
 		align-items: center;
@@ -331,21 +326,16 @@
 		place-items: center;
 		width: 2.4rem;
 		height: 2.4rem;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--tone-soft);
 		color: var(--tone-ink);
 		--glyph-bg: var(--tone);
 		--glyph-bg-opacity: 0.45;
 	}
-	.pill {
-		font: 600 0.85rem var(--sans);
-		padding: 0.15rem 0.6rem;
-		border-radius: 999px;
-		background: var(--tone-soft);
-		color: var(--tone-ink);
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
+	/* The shared pill, in the sans face even inside a serif heading. */
+	h2 .pill {
+		font-family: var(--sans);
+		font-variation-settings: normal;
 	}
 	.pill.soft {
 		background: var(--bg);
@@ -355,9 +345,10 @@
 		margin-left: auto;
 		font-weight: 600;
 		color: var(--muted);
+		font-variant-numeric: tabular-nums;
 	}
 	.sub {
-		margin: 0 0 0.6rem;
+		margin: 0 0 0.4rem;
 		color: var(--muted);
 		display: flex;
 		align-items: center;
@@ -368,50 +359,57 @@
 		color: var(--ink);
 	}
 	.sub.big {
-		font-size: 1.25rem;
+		font-size: var(--text-lg);
 		color: var(--ink);
 	}
 	.small {
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	ul {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
+	/* Rows: hairlines between, no boxes; the whole row is the button. */
 	.steps li + li,
 	.items li + li {
-		margin-top: 0.35rem;
+		border-top: 1px solid var(--line);
+	}
+	.steps > .muted,
+	.items > .muted {
+		padding: 0.5rem 0;
 	}
 	.row {
 		width: 100%;
 		display: flex;
+		flex-wrap: nowrap;
 		align-items: center;
-		gap: 0.8rem;
-		padding: 0.5rem 0.7rem;
-		border: 1px solid var(--line);
-		border-radius: 14px;
-		background: var(--card);
+		gap: 0.6rem;
+		min-height: 3.4rem;
+		padding: 0.25rem 0;
+		border: none;
+		border-radius: 0;
+		background: none;
 		color: var(--ink);
-		font: 600 1.15rem var(--sans);
+		font-size: var(--text-md);
+		font-weight: 600;
 		text-align: left;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 	.row.small {
-		font-size: 1.05rem;
-		padding: 0.5rem 0.6rem;
+		min-height: 3rem;
 		font-weight: 500;
 	}
-	.row:active {
-		transform: scale(0.99);
+	/* The shared tick, sized up with the Board (the circle stays at the card's text edge). */
+	.row .tick-mark {
+		--tick-size: 1.75rem;
+		width: max(44px, 2.6rem);
+		height: max(44px, 2.6rem);
+		margin-left: calc((max(44px, 2.6rem) - 1.75rem) / -2);
 	}
-	.row.done {
-		background: var(--tone-soft, var(--bg));
-		border-color: transparent;
-	}
-	.row.done .title {
+	.row[aria-pressed='true'] .title {
 		text-decoration: line-through;
 		color: var(--muted);
 	}
@@ -419,55 +417,21 @@
 		opacity: 0.85;
 	}
 	.chip {
-		display: inline-grid;
-		place-items: center;
 		width: 2.3rem;
 		height: 2.3rem;
-		border-radius: 12px;
-		background: var(--tone-soft);
-		color: var(--tone-ink);
-		--glyph-bg: var(--tone);
 		--glyph-bg-opacity: 0.45;
 	}
 	.title {
 		flex: 1;
 		min-width: 0;
 	}
-	.tick,
-	.box {
-		display: inline-grid;
-		place-items: center;
-		width: 1.9rem;
-		height: 1.9rem;
-		border-radius: 50%;
-		border: 2px solid var(--line-strong);
-		color: var(--on-accent);
-	}
-	.box {
-		width: 1.5rem;
-		height: 1.5rem;
-		border-radius: 8px;
-	}
-	.row.done .tick,
-	.row.done .box {
-		background: var(--accent);
-		border-color: var(--accent);
-	}
-	.due {
-		font-size: 0.85rem;
-		color: var(--muted);
-		white-space: nowrap;
-	}
-	.due.late {
-		color: var(--warn);
-		font-weight: 600;
-	}
 	.alldone {
 		margin: 0.6rem 0 0;
-		font: 650 1.4rem var(--serif);
+		font: 650 var(--text-lg) var(--serif);
 		color: var(--tone-ink);
 	}
 	.week {
+		grid-area: week;
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		gap: 0.7rem;
@@ -481,14 +445,14 @@
 			min-height: 6.5rem;
 		}
 	}
-	@media (max-width: 760px) {
+	@media (max-width: 640px) {
 		.week {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 	.cell {
 		background: var(--card);
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		box-shadow: var(--shadow);
 		padding: 0.7rem 0.8rem;
 		min-height: 7.5rem;
@@ -502,22 +466,22 @@
 	}
 	.cell h3 {
 		margin: 0 0 0.4rem;
-		font: 600 0.95rem var(--sans);
+		font-size: var(--text-sm);
 		color: var(--muted);
 		display: flex;
 		align-items: baseline;
 		gap: 0.35rem;
 	}
 	.dnum {
-		font: 650 1.4rem var(--serif);
+		font: 650 var(--text-lg) var(--serif);
 		color: var(--ink);
 	}
 	.badge {
 		margin-left: auto;
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		font-weight: 700;
 		padding: 0.1rem 0.5rem;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: var(--accent);
 		color: var(--on-accent);
 	}
@@ -529,7 +493,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.95rem;
+		font-size: var(--text-sm);
 		line-height: 1.3;
 		padding: 0.12rem 0;
 	}
@@ -541,7 +505,6 @@
 		color: var(--muted);
 		white-space: nowrap;
 		min-width: 3.6em;
-		font-size: 0.85rem;
 	}
 	.cell .et {
 		overflow: hidden;
@@ -551,15 +514,12 @@
 	.cell .dot {
 		width: 0.5rem;
 		height: 0.5rem;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--sun);
 		flex: none;
 	}
 	.nocal {
 		grid-column: 1 / -1;
 		margin: 0;
-	}
-	.muted {
-		color: var(--muted);
 	}
 </style>

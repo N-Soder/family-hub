@@ -34,6 +34,7 @@
 	);
 </script>
 
+<div class="narrow">
 <BackLink href={`/planner/gifts/${data.person.id}`} label={data.person.name} />
 <h1>{idea.title}</h1>
 {#if form?.notice}<p class="muted" role="status">{form.notice}</p>{/if}
@@ -72,12 +73,13 @@
 	<button>Save</button>
 </form>
 
-<details class="card">
+<details class="card disclose danger">
 	<summary>Delete idea</summary>
 	<form method="POST" action="?/remove">
 		<button class="ghost danger">Delete “{idea.title}”</button>
 	</form>
 </details>
+</div>
 
 <style>
 	h1 {
@@ -94,7 +96,7 @@
 	}
 	textarea {
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		line-height: 1.4;
 		min-height: 4.4em;
 	}
@@ -110,7 +112,7 @@
 		flex: 0 0 32%;
 	}
 	.small {
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 		margin: -6px 0 14px;
 	}
 	.weblinks {
@@ -124,14 +126,14 @@
 		align-items: center;
 		gap: 6px;
 		max-width: 100%;
-		height: 34px;
+		min-height: 44px;
 		box-sizing: border-box;
 		padding: 0 14px;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: var(--teal-soft);
 		color: var(--teal-ink);
 		font-weight: 600;
-		font-size: 0.92rem;
+		font-size: var(--text-sm);
 		text-decoration: none;
 	}
 	.weblink span {
@@ -139,13 +141,11 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.danger {
+	button.danger {
 		color: var(--warn);
-	}
-	details summary {
-		font-weight: 600;
+		min-height: 44px;
 	}
 	details form {
-		margin-top: 12px;
+		margin-top: 4px;
 	}
 </style>

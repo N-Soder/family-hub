@@ -8,7 +8,7 @@
 {#if errors.name}<p class="error">{errors.name}</p>{/if}
 <label class="field">Short label (2–3 letters, shown on the wall) <input name="shortLabel" value={m?.shortLabel ?? ''} required maxlength="3" /></label>
 {#if errors.shortLabel}<p class="error">{errors.shortLabel}</p>{/if}
-<div class="row">
+<div class="row kinds">
 	<label class="field">Kind
 		<select name="kind">
 			<option value="child" selected={m?.kind !== 'adult' && m?.kind !== 'baby'}>Child</option>
@@ -24,4 +24,14 @@
 	</label>
 </div>
 <div class="field">Glyph <GlyphPicker name="icon" value={m?.icon} /></div>
-<label class="field"><input type="checkbox" name="active" checked={m?.active ?? true} /> Active</label>
+<label class="switch-row">
+	<span>Active</span>
+	<input type="checkbox" role="switch" name="active" checked={m?.active ?? true} />
+</label>
+
+<style>
+	.kinds > label {
+		flex: 1 1 200px;
+		min-width: 0;
+	}
+</style>

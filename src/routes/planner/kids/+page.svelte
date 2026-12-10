@@ -416,7 +416,8 @@
 		display: flex;
 		gap: 12px;
 		flex: 1;
-		overflow-x: auto;
+		min-width: 0;
+		flex-wrap: wrap;
 		align-items: center;
 	}
 	.who h1 {
@@ -443,7 +444,7 @@
 	.face {
 		width: 60px;
 		height: 60px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		display: grid;
 		place-items: center;
 		background: var(--tone);
@@ -489,9 +490,9 @@
 		color: var(--card);
 	}
 	.now {
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		padding: 2px 10px;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: var(--accent);
 		color: var(--on-accent);
 	}
@@ -692,8 +693,9 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
+		min-height: 44px;
 		padding: 8px 14px;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		background: var(--card);
 		color: var(--muted);
 		border: 1.5px solid var(--line-strong);
@@ -707,6 +709,44 @@
 	}
 	.exit {
 		isolation: isolate;
+	}
+	/* Phone (width only, ADR-53): the exit button sits after the last card instead of floating over it. */
+	@media (max-width: 640px) {
+		.kids {
+			padding-bottom: calc(24px + env(safe-area-inset-bottom));
+			padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+		}
+		.kid {
+			min-height: 60px;
+			gap: 10px;
+			padding: 6px 18px 6px 6px;
+			font-size: 1.2rem;
+		}
+		.face {
+			width: 46px;
+			height: 46px;
+		}
+		.who h1 {
+			font-size: 2rem;
+		}
+		.sound {
+			width: 56px;
+			height: 56px;
+		}
+		.routines button {
+			flex: 1 1 auto;
+			justify-content: center;
+			min-height: 56px;
+			padding: 8px 18px;
+			font-size: 1.15rem;
+		}
+		.exit {
+			position: relative;
+			left: auto;
+			bottom: auto;
+			display: flex;
+			margin: 28px auto 0;
+		}
 	}
 	.exit.on .fill {
 		inset: 0 0 0 0;

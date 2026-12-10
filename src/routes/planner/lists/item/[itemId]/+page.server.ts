@@ -17,7 +17,8 @@ import {
 	skipRepeating,
 	snoozeItem
 } from '$lib/server/domain/lists';
-import { averageGap, autoLeadDays, shortDate } from '$lib/server/domain/repeat';
+import { shortDate } from '$lib/server/domain/repeat';
+import { itemPage } from '$lib/server/lists-page';
 import { fieldErrors, itemDoneForm, itemScheduleForm, logIdForm, parseForm, snoozeForm } from '$lib/server/forms';
 import { publish } from '$lib/server/events';
 import { hub } from '$lib/server/hub';
@@ -26,19 +27,9 @@ import { hub } from '$lib/server/hub';
 // (SPEC §5.1, ADR-24). Shopping items get name and notes only.
 
 export const load: PageServerLoad = ({ params, url }) => {
-	const d = itemDetail(db(), Number(params.itemId));
+	const d = itemPage(Number(params.itemId), url.searchParams.has('new'));
 	if (!d) error(404, 'That item has gone.');
-	const unit = d.item.repeatUnit ?? 'month';
-	const every = d.item.repeatEvery ?? 1;
-	const done = d.log.filter((l) => l.kind === 'done');
-	return {
-		...d,
-		isNew: url.searchParams.has('new'),
-		latestLogId: d.log.reduce((m, l) => Math.max(m, l.id), 0),
-		autoLead: autoLeadDays(every, unit),
-		stats: d.item.repeatUnit ? { count: done.length, gap: averageGap(done.map((l) => l.doneOn), d.item.repeatUnit) } : null,
-		log: d.log.map((l) => ({ ...l, when: shortDate(l.doneOn, d.today) }))
-	};
+	return d;
 };
 
 const changed = () => {

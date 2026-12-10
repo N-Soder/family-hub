@@ -25,7 +25,7 @@
 		width: 44px;
 		height: 44px;
 		border: 1.5px solid var(--line-strong);
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		background: var(--card);
 		cursor: pointer;
 		--glyph-bg: var(--accent);

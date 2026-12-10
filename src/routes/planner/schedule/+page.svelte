@@ -12,23 +12,30 @@
 </script>
 
 <h1>Schedule</h1>
+<div class="intro">
 <p class="lede">
 	Day types change what is in a routine: a daycare morning adds “Pack bag”, a home morning does not.
 </p>
 <ol class="how">
 	<li><strong>Set the week</strong> for each child below.</li>
 	<li><strong>Tag the steps</strong> that only happen on some days: open a routine and tap a step.</li>
-	<li><strong>Plans changed?</strong> Pick a different day type on <a href="/planner/routines">Routines</a>.</li>
+	<li><strong>Plans changed?</strong> Pick a different day type on Routines.</li>
 	{#if data.calendar.connected}
-		<li><strong>Or let the calendar say:</strong> an event named after a day type (“Daycare”, “{kid}: Home”) sets that day. <a href="#calendar">Details ↓</a></li>
+		<li><strong>Or let the calendar say:</strong> an event named after a day type (“Daycare”, “{kid}: Home”) sets that day.</li>
 	{/if}
 </ol>
+<div class="rowlinks">
+	<a href="/planner/routines">Open Routines →</a>
+	{#if data.calendar.connected}<a href="#calendar">Calendar day details ↓</a>{/if}
+</div>
+</div>
 
 {#if form?.saved}<p role="status" class="muted">{form.saved}</p>{/if}
 {#if form?.errors}<p class="error" role="alert">{Object.values(form.errors)[0]}</p>{/if}
 
+<div class="cols-2">
 {#each data.children as c (c.member.id)}
-	<section class="card">
+	<section class="card" class:span-all={data.children.length === 1}>
 		<h2 class="who"><Glyph name={c.member.icon} size={24} /> {c.member.name}’s week</h2>
 		<WeekPattern memberId={c.member.id} dayTypes={data.dayTypes} pattern={c.pattern} todayWeekday={data.todayWeekday} />
 
@@ -54,7 +61,7 @@
 		<h3>What changes by day</h3>
 		{#each c.routines.filter((r) => r.filtered.length) as r (r.template.id)}
 			<div class="routine">
-				<a href={`/planner/routines/${r.template.id}`}><strong>{r.template.name}</strong> <span class="muted">Edit →</span></a>
+				<a class="rowlink" href={`/planner/routines/${r.template.id}`}><strong>{r.template.name}</strong> <span class="muted">Edit →</span></a>
 				<ul>
 					{#each r.filtered as s (s.id)}
 						<li>
@@ -72,20 +79,25 @@
 			</div>
 		{:else}
 			<p class="muted">
-				Every step shows every day.
-				{#if c.routines.length}Open
-					{#each c.routines as r, i (r.template.id)}{i ? ' or ' : ''}<a href={`/planner/routines/${r.template.id}`}>{r.template.name}</a>{/each}
-					and tap a step to limit it to some days.
-				{/if}
+				Every step shows every day.{#if c.routines.length}{' '}Open a routine and tap a step to limit it to some days.{/if}
 			</p>
+			{#each c.routines as r (r.template.id)}
+				<a class="rowlink" href={`/planner/routines/${r.template.id}`}><strong>{r.template.name}</strong> <span class="muted">Edit →</span></a>
+			{/each}
 		{/each}
 	</section>
 {:else}
-	<p class="muted">No children yet. <a href="/planner/members">Add one</a>.</p>
+	<div class="span-all">
+		<p class="muted">No children yet.</p>
+		<a class="rowlink" href="/planner/members">Add one →</a>
+	</div>
 {/each}
+</div>
 
+<div class="cols-2 lower">
 {#if data.calendar.connected}
-	<h2 id="calendar">Calendar days</h2>
+	<div>
+	<h2 id="calendar" class="first">Calendar days</h2>
 	<div class="card">
 		<p>
 			The wall’s calendar can set day types. Every few minutes Family Hub reads the same feeds as the wall and looks for events
@@ -97,22 +109,23 @@
 			<li>An all-day event that spans a week covers every day of it. Anything else in the calendar is ignored.</li>
 		</ul>
 		<p class="muted">
-			A pick on <a href="/planner/routines">Routines</a> still wins for that day; tap it again to go back to the calendar. The week above
+			A pick on Routines still wins for that day; tap it again to go back to the calendar. The week above
 			fills in the days the calendar says nothing about.
 		</p>
 		{#if data.calendar.error}<p class="error" role="alert">Calendar: {data.calendar.error}</p>{/if}
 	</div>
+	</div>
 {/if}
 
-<h2>Day types</h2>
+<div class:span-all={!data.calendar.connected}>
+<h2 class="first">Day types</h2>
 <div class="card types">
 	{#each data.dayTypes as dt (dt.id)}
-		<details>
+		<details class="disclose">
 			<summary>
 				<span class="chip {toneOf(dt.id)}"><Glyph name={dt.glyph} size={24} /></span>
-				<strong>{dt.name}</strong>
-				<span class="muted">{data.stepCounts[dt.id] ? `${data.stepCounts[dt.id]} tagged step${data.stepCounts[dt.id] === 1 ? '' : 's'}` : 'no tagged steps'}</span>
-				<span class="edit muted">Edit</span>
+				<span class="dtname">{dt.name}</span>
+				<span class="muted count">{data.stepCounts[dt.id] ? `${data.stepCounts[dt.id]} tagged step${data.stepCounts[dt.id] === 1 ? '' : 's'}` : 'no tagged steps'}</span>
 			</summary>
 			<form method="POST" action="?/save" use:enhance={keep()}>
 				<input type="hidden" name="id" value={dt.id} />
@@ -122,8 +135,8 @@
 			</form>
 		</details>
 	{/each}
-	<details>
-		<summary><strong>+ Add day type</strong></summary>
+	<details class="disclose">
+		<summary>Add day type</summary>
 		<form method="POST" action="?/add" use:enhance={keep(['name'])}>
 			<label class="field">Name <input name="name" required maxlength="60" placeholder="e.g. Grandma’s" /></label>
 			<div class="field">Glyph <GlyphPicker name="glyph" value="home" /></div>
@@ -131,18 +144,47 @@
 		</form>
 	</details>
 </div>
+</div>
+</div>
 
 <style>
+	.intro {
+		max-width: var(--read-max);
+	}
 	.lede {
 		margin: -0.4rem 0 0.6rem;
 	}
 	.how {
-		margin: 0 0 1rem;
+		margin: 0 0 0.4rem;
 		padding-left: 1.3rem;
 		color: var(--muted);
 	}
 	.how strong {
 		color: var(--ink);
+	}
+	.rowlinks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 20px;
+		margin-bottom: 8px;
+	}
+	.rowlinks a,
+	.rowlink {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+	}
+	.rowlink {
+		justify-content: space-between;
+		gap: 10px;
+		color: inherit;
+		text-decoration: none;
+	}
+	.lower {
+		margin-top: 8px;
+	}
+	.first {
+		margin-top: 0;
 	}
 	.who {
 		display: flex;
@@ -151,14 +193,10 @@
 		margin: 0 0 8px;
 	}
 	h3 {
-		font-size: 0.95rem;
+		font-size: var(--text-md);
 		margin: 16px 0 6px;
 		padding-top: 12px;
 		border-top: 1px solid var(--line);
-	}
-	.routine a {
-		color: inherit;
-		text-decoration: none;
 	}
 	.routine ul {
 		list-style: none;
@@ -203,7 +241,7 @@
 		opacity: 0.55;
 	}
 	.caldays .src {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.rules {
 		margin: 0 0 8px;
@@ -214,33 +252,22 @@
 	}
 	.types details {
 		border-top: 1px solid var(--line);
-		padding: 10px 0;
+		padding: 4px 0;
 	}
 	.types details:first-child {
 		border-top: none;
-		padding-top: 0;
 	}
-	.types details:last-child {
-		padding-bottom: 0;
+	.dtname {
+		font-weight: 600;
 	}
-	summary {
-		cursor: pointer;
-		display: flex;
-		gap: 10px;
-		align-items: center;
-		list-style: none;
-	}
-	summary::-webkit-details-marker {
-		display: none;
-	}
-	.edit {
-		margin-left: auto;
-		font-size: 0.85rem;
-	}
-	details[open] .edit {
-		visibility: hidden;
+	.count {
+		font-size: var(--text-sm);
+		font-weight: 400;
 	}
 	form {
 		margin-top: 12px;
+	}
+	button {
+		min-height: 44px;
 	}
 </style>

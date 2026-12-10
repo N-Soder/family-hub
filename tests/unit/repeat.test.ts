@@ -7,10 +7,8 @@ import {
 	dueState,
 	nextDue,
 	nextOnSchedule,
-	progress,
 	repeatLabel,
 	skipDue,
-	wallDueLabel,
 	type Repeat
 } from '../../src/lib/server/domain/repeat';
 
@@ -95,21 +93,14 @@ describe('due states and labels', () => {
 		expect(dueState('2026-11-03', today, 0)).toBe('later');
 	});
 	it('reads well on a phone and on the wall', () => {
-		expect(dueLabel('2026-10-28', today, 'overdue')).toBe('5 days overdue');
-		expect(dueLabel('2026-10-12', today, 'overdue')).toBe('3 weeks overdue');
-		expect(dueLabel(today, today, 'today')).toBe('Due today');
-		expect(dueLabel('2026-11-03', today, 'soon')).toBe('Due tomorrow');
-		expect(dueLabel('2026-11-14', today, 'soon')).toBe('Due in 12 days');
-		expect(dueLabel('2026-12-25', today, 'later')).toBe('Due 25 Dec');
-		expect(dueLabel('2027-11-02', today, 'later')).toBe('Due 2 Nov 2027');
-		expect(wallDueLabel('2026-11-01', today, 'overdue')).toBe('1 day late');
-		expect(wallDueLabel('2026-11-14', today, 'soon')).toBe('In 12 days');
-	});
-	it('progress fills through the interval', () => {
-		expect(progress('2027-11-02', today, 12, 'month')).toBeCloseTo(0, 2);
-		expect(progress(today, today, 12, 'month')).toBe(1);
-		expect(progress('2026-10-01', today, 12, 'month')).toBe(1);
-		expect(progress('2026-11-09', today, 2, 'week')).toBe(0.5);
+		expect(dueLabel('2026-10-28', today, 'overdue')).toBe('5 days late');
+		expect(dueLabel('2026-11-01', today, 'overdue')).toBe('1 day late');
+		expect(dueLabel('2026-10-12', today, 'overdue')).toBe('3 weeks late');
+		expect(dueLabel(today, today, 'today')).toBe('Today');
+		expect(dueLabel('2026-11-03', today, 'soon')).toBe('Tomorrow');
+		expect(dueLabel('2026-11-14', today, 'soon')).toBe('In 12 days');
+		expect(dueLabel('2026-12-25', today, 'later')).toBe('25 Dec');
+		expect(dueLabel('2027-11-02', today, 'later')).toBe('2 Nov 2027');
 	});
 	it('describes the repeat and the history', () => {
 		expect(repeatLabel({ every: 12, unit: 'month', mode: 'after' })).toBe('Every 12 months');

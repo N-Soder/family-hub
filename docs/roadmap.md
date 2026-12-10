@@ -153,7 +153,7 @@ Waiting on the owner:
     back. Backup: `backups/family-hub-20261101-1609-pre-0004.db` (+ -wal, -shm).
 15. ✅ **Repeating jobs on lists (SPEC §5.1, ADR-24), built 2026-11-02.** Migration `0005_list_repeat`. Plus a **Now** flag for one-off to-dos (no date, pick up soon), migration `0006_list_now`.
     Due date + repeat (after done / fixed) + lead time on to-do/other list items; item page with
-    "Done on" + note, snooze, skip, history and undo; Later section; progress bar; Coming up pill (a section of the Lists index since ADR-39);
+    "Done on" + note, snooze, skip, history and undo; Later section; progress bar (removed by ADR-53); Coming up pill (a section of the Lists index since ADR-39);
     seven starter house jobs; wall chips ("In 12 days", "3 days late") with tap-to-do and undo.
     Verified in a phone-size browser and the simulator (direct); `tests/unit/repeat.test.ts`,
     `tests/unit/repeating-items.test.ts`. Deployed to Unraid 2026-11-02 (`b5ac2a5`, migrations
@@ -318,6 +318,18 @@ Waiting on the owner:
 37. ✅ **Rainbow star (ADR-52), built 2026-12-09.** Migration 0012 (`occurrence.rainbow`). A phone
     switch on Routines makes a routine's "All done!" star a rainbow. `tests/unit/rainbow.test.ts`,
     `tests/e2e/rainbow.spec.ts`. Not yet: seen on the iPad. `tests/e2e/kid-view.spec.ts`. Not yet: seen on the iPad.
+38. ✅ **Tablet layout, phase 1 (ADR-53), built 2026-12-10.** Phone or tablet by width only; six
+    header links on tablets (Routines added), five tabs on phones; 44 px nav targets; one active
+    style; shell 1200 px with `.narrow`, `.cols-2`, `.split`; type and radius tokens; shared tick,
+    due and disclosure patterns; one due wording (`dueLabel`). `tests/e2e/nav.spec.ts`.
+39. ✅ **Tablet layout, phase 2 (ADR-53), built 2026-12-10.** No migration. Every screen uses the
+    shared patterns: one tick (Home, Tasks, Lists, Routines, Board, Gifts), one due label, word
+    switch, on/off switch (Settings, member, routine and step "Active"), confirm box and
+    disclosure; Gifts adds in the list. Tablet layouts: Home two columns, list + item side by side
+    (`?item=`), month titles, two-column Settings, member and Schedule. Rainbow switch cutoff 641 px;
+    the repeating-item interval bar is gone. Fixed the gift person editor reopening a birthday
+    with day and month swapped. Checked at 390, 820 and 1180 px in Chromium (no tap target under
+    44 px, nothing scrolls sideways); `tests/e2e/tablet.spec.ts`. Not yet: Safari, a real iPad.
 
 ## Stage 2
 

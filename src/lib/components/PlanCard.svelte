@@ -175,21 +175,21 @@
 					<input type="hidden" name="stepId" value={r.id} />
 					<input type="hidden" name="op" value="start" />
 					<input type="hidden" name="ago" value="0" />
-					<button class="tick" aria-label={`Start ${r.title}`} data-step={r.title}><Glyph name="clock" size={18} /></button>
+					<button class="tick-mark timer" aria-label={`Start ${r.title}`} data-step={r.title}><Glyph name="clock" size={16} /></button>
 				</form>
 			{:else if r.running}
 				<form method="POST" action="?/timer" use:enhance={keep()}>
 					<input type="hidden" name="stepId" value={r.id} />
 					<input type="hidden" name="op" value="stop" />
 					<input type="hidden" name="ago" value="0" />
-					<button class="tick live" aria-label={`Stop ${r.title}`} data-step={r.title}><span class="pulse"></span></button>
+					<button class="tick-mark live" aria-label={`Stop ${r.title}`} data-step={r.title}><span class="pulse"></span></button>
 				</form>
 			{:else}
 				<form method="POST" action="?/toggle" use:enhance={keep()}>
 					<input type="hidden" name="stepId" value={r.id} />
 					<input type="hidden" name="done" value={r.done ? '0' : '1'} />
-					<button class="tick" aria-pressed={r.done} aria-label={`${r.done ? 'Untick' : 'Tick'} ${r.title}`} data-step={r.title}>
-						{#if r.done}<Glyph name="check" size={18} />{/if}
+					<button class="tick-mark" aria-pressed={r.done} aria-label={`${r.done ? 'Untick' : 'Tick'} ${r.title}`} data-step={r.title}>
+						<Glyph name="check" size={16} />
 					</button>
 				</form>
 			{/if}
@@ -265,7 +265,7 @@
 <style>
 	/* ---- Timer card ---- */
 	.timer {
-		border-radius: 24px;
+		border-radius: var(--radius-lg);
 		padding: 18px 18px 14px;
 		margin: 16px 0 12px;
 	}
@@ -287,7 +287,7 @@
 		align-items: center;
 		gap: 6px 8px;
 		font-weight: 600;
-		font-size: 0.95rem;
+		font-size: var(--text-md);
 	}
 	.eyebrow-n {
 		color: #cfc8e8;
@@ -313,8 +313,8 @@
 		display: block;
 		width: 100%;
 		min-height: 60px;
-		font-size: 1.25rem;
-		border-radius: 20px;
+		font-size: var(--text-lg);
+		border-radius: var(--radius-lg);
 	}
 	.wake {
 		background: #f4a72c;
@@ -332,17 +332,18 @@
 		align-items: center;
 		gap: 6px;
 		margin-top: 10px;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.agos > span {
 		margin-right: 2px;
 		opacity: 0.8;
 	}
 	.ago {
-		padding: 7px 12px;
-		font-size: 0.9rem;
+		min-height: 44px;
+		padding: 7px 14px;
+		font-size: var(--text-sm);
 		font-weight: 600;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: transparent;
 		color: inherit;
 		border: 1.5px solid currentColor;
@@ -364,8 +365,10 @@
 	.at input,
 	.panel input {
 		font: inherit;
+		min-height: 44px;
+		box-sizing: border-box;
 		padding: 8px 10px;
-		border-radius: 12px;
+		border-radius: var(--radius-sm);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -377,6 +380,11 @@
 	}
 	.minor form {
 		margin: 0;
+	}
+	.minor .link,
+	.undo .link {
+		min-height: 44px;
+		padding: 0 6px;
 	}
 	.night .link {
 		color: #cfc8e8;
@@ -390,11 +398,11 @@
 		align-items: baseline;
 		gap: 4px 8px;
 		margin: 16px 4px 10px;
-		font-size: 1.05rem;
+		font-size: var(--text-md);
 	}
 	.nextline .label {
 		font-weight: 600;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		color: var(--muted);
 	}
 	.steps {
@@ -427,31 +435,23 @@
 		padding-left: 14px;
 		padding-right: 14px;
 	}
-	.tick {
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border-radius: 50%;
-		border: 2.5px solid var(--ink);
-		background: var(--card);
+	/* A timer step not started: the circle shows a clock and starts it. */
+	.tick-mark.timer > :global(.glyph) {
+		visibility: visible;
 		color: var(--ink);
-		display: grid;
-		place-items: center;
-		transition: background 0.15s, border-color 0.15s;
 	}
-	li.done .tick {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: var(--on-accent);
-	}
-	.tick.live {
-		border-color: #1f2340;
+	/* Running: a filled night circle with a pulsing dot; the dot is the stop button. */
+	.tick-mark.live::before {
 		background: #1f2340;
+		border-color: #1f2340;
+	}
+	.tick-mark.live > .pulse {
+		position: relative;
 	}
 	.pulse {
 		width: 12px;
 		height: 12px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: #f4a72c;
 		animation: pulse 1.6s ease-in-out infinite;
 	}
@@ -486,7 +486,7 @@
 		flex-direction: column;
 	}
 	.t {
-		font-size: 1.08rem;
+		font-size: var(--text-md);
 		font-weight: 600;
 	}
 	li.done .t {
@@ -497,7 +497,7 @@
 		text-decoration-thickness: 2px;
 	}
 	.when {
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 	}
 	.live-note {
 		font-weight: 600;
@@ -512,6 +512,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
+		min-height: 44px;
 		text-decoration: underline dotted;
 	}
 	.retime summary::-webkit-details-marker {
@@ -530,7 +531,7 @@
 		padding: 10px 12px;
 		background: var(--card);
 		border: 1.5px solid var(--line-strong);
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
 		font-weight: 500;
 	}
@@ -542,13 +543,18 @@
 	}
 	.panel .muted {
 		flex-basis: 100%;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.total {
 		margin: 10px 4px 0;
 	}
+	.small a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+	}
 	.small {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		margin: 8px 4px 0;
 	}
 
@@ -563,7 +569,7 @@
 		align-items: center;
 		gap: 18px;
 		padding: 12px 18px;
-		border-radius: 16px;
+		border-radius: var(--radius-md);
 		background: #1f2340;
 		color: #f6efe4;
 		box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);

@@ -15,6 +15,7 @@ import {
 	comingUp,
 	completeRepeating,
 	getItem,
+	itemDetail,
 	localToday,
 	removeLog,
 	repeatOf,
@@ -35,7 +36,7 @@ import {
 	updateList
 } from '$lib/server/domain/lists';
 import { fieldErrors, itemForm, itemIdForm, itemRenameForm, itemToggleForm, listForm, listIdForm, logIdForm, newListForm, nowForm, parseForm, shopForm, shopIdForm, suggestForm } from '$lib/server/forms';
-import { shortDate } from '$lib/server/domain/repeat';
+import { averageGap, autoLeadDays, shortDate } from '$lib/server/domain/repeat';
 import { publish } from '$lib/server/events';
 import { hub } from '$lib/server/hub';
 
@@ -52,7 +53,7 @@ export const listsLoad = (side: ListSide) => ({ url }: { url: URL }) => {
 	const asked = url.searchParams.get('list');
 	// No list asked for: the tab opens its first list straight away (ADR-44). With none yet, the
 	// page offers to make one.
-	if (asked === null && !lists.length) return { side, lists, coming: [], detail: null, suggestions: [], regraceIn: null, doneNotice: null };
+	if (asked === null && !lists.length) return { side, lists, coming: [], detail: null, suggestions: [], regraceIn: null, doneNotice: null, item: null };
 	const current = asked === null ? lists[0] : all.find((l) => l.id === Number(asked));
 	if (!current) redirect(303, `/planner/${side}`);
 	// A list opened on the other side (an old link, or its kind changed) moves to its own.
@@ -66,8 +67,33 @@ export const listsLoad = (side: ListSide) => ({ url }: { url: URL }) => {
 	// Just-ticked rows move to Ticked when their grace ends; the page reloads then.
 	const ends = detail!.open.filter((i) => i.doneAt).map((i) => Date.parse(i.doneAt!) + TICK_GRACE_MS - now.getTime());
 	const regraceIn = ends.length ? Math.max(0, Math.min(...ends)) : null;
-	return { side, lists, coming, detail, suggestions, regraceIn, doneNotice: doneNotice(url, current.id, now) };
+	// From tablet width a tapped item opens beside the list (`&item=<id>`, design.md "Widths").
+	const itemId = Number(url.searchParams.get('item'));
+	const item = itemId ? itemPage(itemId, false) : null;
+	return { side, lists, coming, detail, suggestions, regraceIn, doneNotice: doneNotice(url, current.id, now), item };
 };
+
+/**
+ * One item's page (`/planner/lists/item/<id>`, or beside its list on a tablet): the item, its
+ * list and shops, history and repeat stats. Null when the item has gone.
+ */
+export function itemPage(itemId: number, isNew: boolean) {
+	const d = itemDetail(db(), itemId);
+	if (!d) return null;
+	const unit = d.item.repeatUnit ?? 'month';
+	const every = d.item.repeatEvery ?? 1;
+	const done = d.log.filter((l) => l.kind === 'done');
+	return {
+		...d,
+		isNew,
+		latestLogId: d.log.reduce((m, l) => Math.max(m, l.id), 0),
+		autoLead: autoLeadDays(every, unit),
+		stats: d.item.repeatUnit ? { count: done.length, gap: averageGap(done.map((l) => l.doneOn), d.item.repeatUnit) } : null,
+		log: d.log.map((l) => ({ ...l, when: shortDate(l.doneOn, d.today) }))
+	};
+}
+
+export type ItemPage = NonNullable<ReturnType<typeof itemPage>>;
 
 /**
  * Back from an item page's "Mark done" (`?done=<itemId>`): say so, with Undo while the done is

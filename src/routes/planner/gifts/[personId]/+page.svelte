@@ -47,13 +47,14 @@
 	});
 </script>
 
+<div class="narrow">
 <BackLink href="/planner/gifts" label="Gifts" />
 <div class="head">
 	<div>
 		<h1>{person.name}</h1>
 		{#if person.birthdayLabel}<p class="muted sub">Birthday {person.birthdayLabel}</p>{/if}
 	</div>
-	<button class="ghost round" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Person options"><Glyph name="more" size={22} /></button>
+	<button class="plain menu" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Person options"><Glyph name="more" size={26} /></button>
 </div>
 {#if person.notes && !menu}<p class="muted notes-line">{firstLine(person.notes)}</p>{/if}
 
@@ -64,11 +65,11 @@
 		<div class="field">
 			Birthday
 			<div class="row bday">
-				<select name="day" aria-label="Day" value={bday[0] ?? ''}>
+				<select name="day" aria-label="Day" value={bday[1] ?? ''}>
 					<option value="">Day</option>
 					{#each Array.from({ length: 31 }, (_, i) => i + 1) as d (d)}<option value={d}>{d}</option>{/each}
 				</select>
-				<select name="month" aria-label="Month" value={bday[1] ?? ''}>
+				<select name="month" aria-label="Month" value={bday[0] ?? ''}>
 					<option value="">Month</option>
 					{#each MONTHS as m, i (m)}<option value={i + 1}>{m}</option>{/each}
 				</select>
@@ -78,20 +79,16 @@
 		<label class="field">Notes <textarea name="notes" rows="3" maxlength="2000" placeholder="Sizes, likes, things they already have…">{person.notes ?? ''}</textarea></label>
 		<button>Save</button>
 	</form>
-	<details class="card">
+	<details class="card disclose danger" open={!!personErrors.confirm}>
 		<summary>Delete {person.name}</summary>
 		<form method="POST" action="?/remove">
-			<label class="row"><input type="checkbox" name="confirm" /> Delete {person.name} and every idea and gift recorded for them</label>
+			<label class="confirm"><input type="checkbox" name="confirm" /> Delete {person.name} and every idea and gift recorded for them</label>
 			{#if personErrors.confirm}<p class="error">{personErrors.confirm}</p>{/if}
 			<button class="ghost danger">Delete</button>
 		</form>
 	</details>
 {/if}
 
-<form class="add" method="POST" action="?/addIdea" use:enhance={add}>
-	<input bind:this={addInput} name="title" placeholder="Add an idea" aria-label="New idea" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" required />
-	<button aria-label="Add"><Glyph name="plus" size={20} /></button>
-</form>
 {#if form?.errors?.title}<p class="error">{form.errors.title}</p>{/if}
 {#if form?.notice}<p class="muted" role="status">{form.notice}</p>{/if}
 {#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
@@ -111,19 +108,25 @@
 
 <h2>Ideas</h2>
 <ul class="items card">
+	<!-- Adding is the first row of the list. Enter adds and keeps the keyboard up. -->
+	<li class="add-row">
+		<form class="add" method="POST" action="?/addIdea" use:enhance={add}>
+			<button class="plain" aria-label="Add"><Glyph name="plus" size={24} /></button>
+			<input bind:this={addInput} name="title" placeholder="Add an idea" aria-label="New idea" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" required />
+		</form>
+	</li>
 	{#each data.ideas as i (i.id)}
 		<li class:done={flipping.has(i.id)}>
 			<form method="POST" action="?/status" use:enhance={flip(i.id)}>
 				<input type="hidden" name="ideaId" value={i.id} />
 				<input type="hidden" name="status" value="bought" />
-				<button class="check" aria-label={`Mark ${i.title} bought`}><span class="box">{#if flipping.has(i.id)}<Glyph name="check" size={16} />{/if}</span></button>
+				<button class="tick-mark" aria-pressed={flipping.has(i.id)} aria-label={`Mark ${i.title} bought`}><Glyph name="check" size={16} /></button>
 			</form>
 			{@render details(i)}
 		</li>
-	{:else}
-		<li class="empty muted">No ideas yet. Add one when it comes up.</li>
 	{/each}
 </ul>
+{#if !data.ideas.length}<p class="muted note-empty">No ideas yet. Add one when it comes up.</p>{/if}
 
 {#if data.bought.length}
 	<h2>Bought</h2>
@@ -134,13 +137,13 @@
 				<form method="POST" action="?/status" use:enhance={flip(-i.id)}>
 					<input type="hidden" name="ideaId" value={i.id} />
 					<input type="hidden" name="status" value="idea" />
-					<button class="check" aria-pressed="true" aria-label={`Put ${i.title} back to ideas`}><span class="box">{#if !flipping.has(-i.id)}<Glyph name="check" size={16} />{/if}</span></button>
+					<button class="tick-mark" aria-pressed={!flipping.has(-i.id)} aria-label={`Put ${i.title} back to ideas`}><Glyph name="check" size={16} /></button>
 				</form>
 				{@render details(i)}
 				<form method="POST" action="?/status" use:enhance={keep()}>
 					<input type="hidden" name="ideaId" value={i.id} />
 					<input type="hidden" name="status" value="given" />
-					<button class="ghost given">Given</button>
+					<button class="given">Given</button>
 				</form>
 			</li>
 		{/each}
@@ -148,7 +151,7 @@
 {/if}
 
 {#if data.given.length}
-	<details class="history">
+	<details class="fold history">
 		<summary>Given ({data.given.reduce((n, g) => n + g.items.length, 0)})</summary>
 		{#each data.given as g (g.occasion)}
 			<h3>{g.occasion}</h3>
@@ -160,6 +163,7 @@
 		{/each}
 	</details>
 {/if}
+</div>
 
 <style>
 	.head {
@@ -178,15 +182,8 @@
 	.notes-line {
 		margin: 6px 0 0;
 	}
-	.round {
-		flex: none;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		display: grid;
-		place-items: center;
-		border-width: 1px;
-		border-color: var(--line);
+	.menu {
+		margin-right: -8px;
 	}
 	.bday {
 		margin-top: 6px;
@@ -194,62 +191,30 @@
 	}
 	.bday select {
 		flex: 1;
-		font-size: 17px;
+		font-size: var(--text-md);
 		font-weight: 400;
 		padding: 10px 12px;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 	}
 	textarea {
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		line-height: 1.4;
 	}
-	.danger {
+	button.danger {
 		color: var(--warn);
 	}
-	details.card summary {
-		font-weight: 600;
-	}
 	details.card form {
-		margin-top: 12px;
-	}
-	.add {
-		position: sticky;
-		top: 0;
-		z-index: 1;
-		display: flex;
-		gap: 8px;
-		margin: 14px -16px 4px;
-		padding: 8px 16px;
-		background: var(--bg);
-	}
-	.add input {
-		flex: 1;
-		min-width: 0;
-		font: inherit;
-		font-size: 17px;
-		padding: 12px 18px;
-		border-radius: 999px;
-		border: 1.5px solid var(--line-strong);
-		background: var(--card);
-		color: var(--ink);
-	}
-	.add button {
-		flex: none;
-		width: 50px;
-		height: 50px;
-		padding: 0;
-		display: grid;
-		place-items: center;
+		margin-top: 4px;
 	}
 	h2 {
 		margin: 18px 0 8px;
 	}
 	h3 {
 		margin: 14px 4px 6px;
-		font-size: 1rem;
+		font-size: var(--text-md);
 		color: var(--muted);
 	}
 	.items {
@@ -273,35 +238,33 @@
 	.items li > form:first-child {
 		margin-left: -7px;
 	}
-	.check {
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		display: grid;
-		place-items: center;
-		background: none;
+	/* Add: the first row of the card. 17px so iOS does not zoom on focus. */
+	.items li.add-row {
+		gap: 0;
+	}
+	.items form.add {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: 0;
+		margin-left: -7px;
+	}
+	.add input:not([type='hidden']) {
+		flex: 1;
+		min-width: 0;
+		font: inherit;
+		font-size: var(--text-md);
+		padding: 12px 0;
 		border: none;
-		border-radius: 50%;
-		-webkit-tap-highlight-color: transparent;
+		background: none;
+		color: var(--ink);
 	}
-	.box {
-		width: 30px;
-		height: 30px;
-		box-sizing: border-box;
-		border: 2.5px solid var(--ink);
-		border-radius: 50%;
-		display: grid;
-		place-items: center;
-		color: var(--on-accent);
-		transition: background 0.12s, border-color 0.12s;
+	.add input::placeholder {
+		color: var(--muted);
+		opacity: 1;
 	}
-	li.done .box {
-		background: var(--accent);
-		border-color: var(--accent);
-	}
-	li.done.undoing .box {
-		background: transparent;
-		border-color: var(--ink);
+	.add input:focus-visible {
+		outline: none;
 	}
 	.open {
 		flex: 1;
@@ -315,14 +278,14 @@
 	}
 	.title {
 		font-weight: 500;
-		font-size: 1.08rem;
+		font-size: var(--text-md);
 		overflow-wrap: anywhere;
 	}
 	.meta {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 12px;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.note {
 		display: inline-flex;
@@ -333,20 +296,19 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* Plain accent text, 44px target. */
 	.given {
-		padding: 6px 14px;
-		font-size: 0.9rem;
+		min-width: 56px;
+		min-height: 44px;
+		padding: 0 6px;
+		background: none;
+		border: none;
+		color: var(--accent-ink);
 	}
-	.empty {
-		padding: 14px 0;
+	.note-empty {
+		margin: 8px 4px 0;
 	}
 	.history {
 		margin-top: 22px;
-	}
-	.history summary {
-		cursor: pointer;
-		color: var(--muted);
-		font-weight: 600;
-		padding: 6px 4px 4px;
 	}
 </style>

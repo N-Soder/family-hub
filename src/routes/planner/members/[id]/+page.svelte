@@ -13,13 +13,15 @@
 <h1>{data.member.name}</h1>
 {#if form?.saved}<p role="status" class="muted">{form.saved}</p>{/if}
 
+<div class="cols-2">
 <form method="POST" action="?/save" use:enhance={keep()} class="card">
 	<MemberFields m={data.member} errors={form?.errors ?? {}} />
 	<button>Save</button>
 </form>
+<div>
 
 {#if data.member.kind === 'baby'}
-<h2>Day plans</h2>
+<h2 class="first">Day plans</h2>
 <div class="card">
 	{#each data.templates as t (t.id)}
 		<a class="tpl" href={`/planner/routines/${t.id}`}>
@@ -31,8 +33,8 @@
 	{/each}
 </div>
 <p class="muted hint">The first plan in use shows on the wall behind the {data.member.name} button and on the Routines tab, where you tick it.</p>
-<details class="card" open={Boolean(form?.templateErrors) || data.templates.length === 0}>
-	<summary><strong>Add plan</strong></summary>
+<details class="card disclose" open={Boolean(form?.templateErrors) || data.templates.length === 0}>
+	<summary>Add plan</summary>
 	<form method="POST" action="?/addPlan">
 		<label class="field">Name <input name="name" placeholder="6–9 months" required maxlength="60" /></label>
 		{#if form?.templateErrors?.name}<p class="error">{form.templateErrors.name}</p>{/if}
@@ -41,10 +43,11 @@
 	</form>
 </details>
 {:else}
-<h2>Week</h2>
+<h2 class="first">Week</h2>
 <div class="card">
 	<WeekPattern memberId={data.member.id} dayTypes={data.dayTypes} pattern={data.pattern} todayWeekday={data.todayWeekday} />
-	<p class="muted hint">Day types decide which steps show. <a href="/planner/schedule">See the whole schedule →</a></p>
+	<p class="muted hint">Day types decide which steps show.</p>
+	<a class="rowlink" href="/planner/schedule">See the whole schedule →</a>
 </div>
 
 <h2>Routines</h2>
@@ -58,24 +61,32 @@
 		<p class="muted">No routines yet.</p>
 	{/each}
 </div>
-<details class="card" open={Boolean(form?.templateErrors)}>
-	<summary><strong>Add routine</strong></summary>
+<details class="card disclose" open={Boolean(form?.templateErrors)}>
+	<summary>Add routine</summary>
 	<form method="POST" action="?/addTemplate">
 		<TemplateFields errors={form?.templateErrors ?? {}} />
 		<button>Add routine</button>
 	</form>
 </details>
 {/if}
+</div>
+</div>
 
 <style>
+	.first {
+		margin-top: 0;
+	}
 	.hint {
 		margin: 10px 0 0;
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	.tpl {
 		display: flex;
+		align-items: center;
 		justify-content: space-between;
-		padding: 10px 0;
+		gap: 10px;
+		min-height: 44px;
+		padding: 6px 0;
 		border-top: 1px solid var(--line);
 		color: inherit;
 		text-decoration: none;
@@ -83,8 +94,12 @@
 	.tpl:first-child {
 		border-top: none;
 	}
-	summary {
-		cursor: pointer;
-		margin-bottom: 10px;
+	.rowlink {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+	}
+	button {
+		min-height: 44px;
 	}
 </style>

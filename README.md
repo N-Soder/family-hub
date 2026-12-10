@@ -27,7 +27,8 @@ for the kids. No cloud, no subscription.
   refresh it, and it repaints within seconds of a change made on a phone.
 - **Kid view** (any tablet): each child's morning and bedtime routine as large picture cards.
   Tap to tick, hold to undo, with sounds; a grown-up holds a button to leave.
-- **Planner** (phones, PWA): routines with day types (daycare, home, swimming…) that change
+- **Planner** (phones and tablets, PWA; bottom tabs on a phone, header links and two columns
+  on a tablet): routines with day types (daycare, home, swimming…) that change
   which steps appear, a baby's day plan with nap timers, shared lists with due dates and
   repeats, notes, a gift tracker, and the family calendar by week or month, with search.
 - **Board** (any spare screen): a browser view of the same day, paired once per browser.

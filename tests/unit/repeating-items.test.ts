@@ -41,14 +41,14 @@ describe('repeating list items', () => {
 		const { db, id } = await house();
 		const car = addItem(db, id, 'Service the car', NOW).itemId;
 		setSchedule(db, car, { due: '2026-11-10', repeat: yearly, leadDays: null }, NOW);
-		expect(listDetail(db, id, NOW)!.open[0].meta).toMatchObject({ state: 'soon', label: 'Due in 8 days', repeat: 'Every 12 months' });
+		expect(listDetail(db, id, NOW)!.open[0].meta).toMatchObject({ state: 'soon', label: 'In 8 days', repeat: 'Every 12 months' });
 
 		const res = completeRepeating(db, car, { source: 'planner', now: NOW })!;
 		expect(res.next).toBe('2027-11-02');
 		const d = listDetail(db, id, NOW)!;
 		expect(d.open).toEqual([]);
 		expect(d.done).toEqual([]); // never in "ticked"
-		expect(d.later.map((i) => [i.title, i.meta?.label])).toEqual([['Service the car', 'Due 2 Nov 2027']]);
+		expect(d.later.map((i) => [i.title, i.meta?.label])).toEqual([['Service the car', '2 Nov 2027']]);
 		expect(itemLog(db, car)).toMatchObject([{ kind: 'done', doneOn: '2026-11-02', doneBy: 'planner', dueBefore: '2026-11-10' }]);
 		expect(allLists(db, NOW).find((l) => l.id === id)).toMatchObject({ open: 0, later: 1 });
 	});
@@ -94,7 +94,7 @@ describe('repeating list items', () => {
 		const { db, id } = await house();
 		const x = addItem(db, id, 'Clean gutters', NOW).itemId;
 		setSchedule(db, x, { due: '2026-10-01', repeat: { every: 6, unit: 'month', mode: 'after' }, leadDays: null }, NOW);
-		expect(listDetail(db, id, NOW)!.open[0].meta?.label).toBe('5 weeks overdue');
+		expect(listDetail(db, id, NOW)!.open[0].meta?.label).toBe('5 weeks late');
 		expect(snoozeItem(db, x, 7, NOW)).toBe('2026-11-09');
 	});
 
@@ -135,7 +135,7 @@ describe('repeating list items', () => {
 		const { db, id } = await house();
 		const x = addItem(db, id, 'Book dentist', NOW).itemId;
 		setSchedule(db, x, { due: '2026-11-06', repeat: null, leadDays: null }, NOW);
-		expect(listDetail(db, id, NOW)!.open[0].meta).toMatchObject({ label: 'Due in 4 days', repeat: null, progress: null });
+		expect(listDetail(db, id, NOW)!.open[0].meta).toMatchObject({ label: 'In 4 days', repeat: null });
 		expect(setItemDone(db, x, true, 'planner', NOW)).toBe(true);
 		expect(listDetail(db, id, new Date(NOW.getTime() + TICK_GRACE_MS))!.done).toHaveLength(1);
 	});

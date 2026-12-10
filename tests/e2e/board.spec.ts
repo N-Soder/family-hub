@@ -61,7 +61,7 @@ test('pair a screen, tick from the board, see it on the phone, unpair', async ({
 
 	// The phone sees both.
 	await page.goto('/planner/routines');
-	await expect(page.locator(`.tick[data-step="${stepTitle}"]`)).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator(`.tick-mark[data-step="${stepTitle}"]`)).toHaveAttribute('aria-pressed', 'true');
 	await page.goto(shopping);
 	await expect(page.locator('button.item', { hasText: item })).toHaveAttribute('aria-pressed', 'true');
 

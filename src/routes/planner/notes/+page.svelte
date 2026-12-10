@@ -14,6 +14,7 @@
 	});
 </script>
 
+<div class="narrow">
 <div class="head">
 	<h1>Notes</h1>
 	<form method="POST" action="?/create">
@@ -40,6 +41,7 @@
 {:else}
 	<p class="muted">No notes yet. Notes are shared with everyone who uses the Planner.</p>
 {/if}
+</div>
 
 <style>
 	.head {
@@ -57,16 +59,7 @@
 	}
 	/* Plain text action in accent, no pill (ADR-39, docs/design.md). */
 	.plain {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		min-height: 44px;
 		margin-right: -4px;
-		padding: 0 4px;
-		background: none;
-		border: none;
-		color: var(--accent-ink);
-		--glyph-bg-opacity: 0;
 	}
 	.notes {
 		list-style: none;
@@ -111,7 +104,7 @@
 		opacity: 0.8;
 	}
 	.when {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.go {
 		display: grid;

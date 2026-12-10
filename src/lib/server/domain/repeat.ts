@@ -84,12 +84,6 @@ export function dueState(due: string, today: string, leadDays: number): DueState
 	return d <= leadDays ? 'soon' : 'later';
 }
 
-/** How far through the interval it is: 0 just done, 1 due (and beyond). */
-export function progress(due: string, today: string, every: number, unit: RepeatUnit): number {
-	const span = intervalDays(every, unit);
-	return Math.min(1, Math.max(0, 1 - daysBetween(today, due) / span));
-}
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -105,23 +99,17 @@ function span(days: number): string {
 	return plural(Math.round(days / 30.44), 'month');
 }
 
-/** "3 days overdue", "Due today", "Due tomorrow", "Due in 12 days", "Due 14 Mar". */
+/**
+ * When a dated item is due, worded the same on every screen (Home, Tasks, Lists, the Board and
+ * the wall): "3 days late", "Today", "Tomorrow", "In 12 days", then a date, "14 Mar".
+ */
 export function dueLabel(due: string, today: string, state: DueState): string {
-	const d = daysBetween(today, due);
-	if (state === 'overdue') return `${span(-d)} overdue`;
-	if (state === 'today') return 'Due today';
-	if (d === 1) return 'Due tomorrow';
-	if (state === 'soon') return `Due in ${span(d)}`;
-	return `Due ${shortDate(due, today)}`;
-}
-
-/** Shorter, for the wall: "3 days late", "Today", "Tomorrow", "In 12 days". */
-export function wallDueLabel(due: string, today: string, state: DueState): string {
 	const d = daysBetween(today, due);
 	if (state === 'overdue') return `${span(-d)} late`;
 	if (state === 'today') return 'Today';
 	if (d === 1) return 'Tomorrow';
-	return `In ${span(d)}`;
+	if (state === 'soon') return `In ${span(d)}`;
+	return shortDate(due, today);
 }
 
 const UNIT_WORD: Record<RepeatUnit, string> = { day: 'day', week: 'week', month: 'month', year: 'year' };
