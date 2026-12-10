@@ -20,6 +20,8 @@
 
 	const page = $derived(data.view === 'month' ? data.month : data.week);
 	const to = (view: 'week' | 'month', date: string) => (view === 'month' ? `/planner/calendar?view=month&date=${date}` : `/planner/calendar?date=${date}`);
+	// A week arrow only names the week: no day in it is chosen (no tint on its Monday).
+	const step = (date: string) => (data.view === 'month' ? to('month', date) : `${to('week', date)}&step=1`);
 	// The switch keeps the selected date in view.
 	const sideHref = (view: 'week' | 'month') => to(view, page.selected);
 	const todayHref = $derived(data.view === 'month' ? '/planner/calendar?view=month' : '/planner/calendar');
@@ -43,10 +45,10 @@
 {/if}
 
 <div class="step">
-	<a class="arrow" href={to(data.view, page.prev)} aria-label={`Previous ${data.view}`} data-sveltekit-replacestate data-sveltekit-noscroll><Glyph name="back" size={22} /></a>
+	<a class="arrow" href={step(page.prev)} aria-label={`Previous ${data.view}`} data-sveltekit-replacestate data-sveltekit-noscroll><Glyph name="back" size={22} /></a>
 	<span class="range" aria-live="polite">{page.label}</span>
 	{#if !page.current}<a class="now" href={todayHref} data-sveltekit-replacestate data-sveltekit-noscroll>Today</a>{/if}
-	<a class="arrow next" href={to(data.view, page.next)} aria-label={`Next ${data.view}`} data-sveltekit-replacestate data-sveltekit-noscroll><Glyph name="back" size={22} /></a>
+	<a class="arrow next" href={step(page.next)} aria-label={`Next ${data.view}`} data-sveltekit-replacestate data-sveltekit-noscroll><Glyph name="back" size={22} /></a>
 </div>
 
 {#if data.view === 'week'}
@@ -57,7 +59,7 @@
 				aria-label={d.label}
 				class:today={d.today}
 				class:past={d.past && data.week.current}
-				class:picked={d.date === data.week.selected && !d.today}
+				class:picked={d.date === data.week.selected && !d.today && !data.stepped}
 			>
 				<CalendarDay day={d} />
 			</li>

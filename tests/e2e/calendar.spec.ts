@@ -36,6 +36,9 @@ test('calendar: week, back and forward, month, search', async ({ page }) => {
 	const thisWeek = await range.innerText();
 	await page.getByRole('link', { name: 'Previous week' }).click();
 	await expect(range).not.toHaveText(thisWeek);
+	// Stepping only shows another week; it does not tint its Monday as a chosen day.
+	await expect(page.locator('ol.week > li')).toHaveCount(7);
+	await expect(page.locator('ol.week > li.picked')).toHaveCount(0);
 	await page.getByRole('link', { name: 'Today' }).click();
 	await expect(range).toHaveText(thisWeek);
 
