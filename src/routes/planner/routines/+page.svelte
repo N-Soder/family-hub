@@ -251,7 +251,6 @@
 		background: var(--card);
 		color: var(--ink);
 		font-weight: 600;
-		font-size: 1rem;
 	}
 	.pick[aria-selected='true'] {
 		background: var(--ink);
@@ -339,9 +338,6 @@
 		font-size: var(--text-sm);
 		color: var(--muted);
 		margin-bottom: 6px;
-	}
-	.today :global(.choice) {
-		min-height: 44px;
 	}
 	.changed {
 		font-size: var(--text-sm);

@@ -57,9 +57,19 @@ test('gifts: ideas, bought, given and history', async ({ page }) => {
 	await expect(page.getByRole('link', { name: 'example.com' })).toBeVisible();
 	if (SHOTS) await page.screenshot({ path: `${SHOTS}/gifts-idea.png`, fullPage: true });
 
-	// Clean up so the shared e2e database does not collect people.
+	// Birthday round trip: stored MM-DD, so the editor must reopen with day 14 and month Mar.
 	await page.getByRole('link', { name }).and(page.locator('a.back')).click();
 	await page.getByRole('button', { name: 'Person options' }).click();
+	await page.getByLabel('Day', { exact: true }).selectOption('14');
+	await page.getByLabel('Month', { exact: true }).selectOption('3');
+	await page.getByRole('button', { name: 'Save' }).click();
+	await expect(page.getByText('Birthday 14 Mar')).toBeVisible();
+	await page.reload();
+	await page.getByRole('button', { name: 'Person options' }).click();
+	await expect(page.getByLabel('Day', { exact: true })).toHaveValue('14');
+	await expect(page.getByLabel('Month', { exact: true })).toHaveValue('3');
+
+	// Clean up so the shared e2e database does not collect people.
 	await page.getByText(`Delete ${name}`, { exact: true }).click();
 	await page.getByRole('checkbox').check();
 	await page.getByRole('button', { name: 'Delete', exact: true }).click();

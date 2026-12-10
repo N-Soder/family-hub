@@ -130,7 +130,7 @@
 		{#if at('/planner/routines')}<BackLink href="/planner" label="Home" class="phone-only" />{/if}
 		{#if under('/planner/calendar/search')}<BackLink href="/planner/calendar" label="Calendar" />{/if}
 		{#if onIndex}
-			<nav class="side" aria-label="Notes and gifts">
+			<nav class="word-switch" aria-label="Notes and gifts">
 				{#each SIDES as [s, label] (s)}
 					<a href={`/planner/${s}`} class:on={side === s} aria-current={side === s ? 'page' : undefined}>{label}</a>
 				{/each}
@@ -262,28 +262,6 @@
 	}
 	.tabs {
 		display: none;
-	}
-	/* Lists · Notes · Gifts: plain words, one accent underline, a hairline under the row (ADR-39). */
-	.side {
-		display: flex;
-		gap: 24px;
-		margin: 0 0 14px;
-		border-bottom: 1px solid var(--line-strong);
-	}
-	.side a {
-		display: flex;
-		align-items: center;
-		min-height: 44px;
-		margin-bottom: -1px;
-		border-bottom: 2.5px solid transparent;
-		color: var(--muted);
-		text-decoration: none;
-		font-weight: 600;
-		font-size: 1.05rem;
-	}
-	.side a.on {
-		color: var(--ink);
-		border-bottom-color: var(--accent);
 	}
 	/* Phone: a bottom tab bar. `.desk-only` never shows here (Devices, Simulator); `.setup`
 	   shows only when Settings → "Show setup tools on this phone" is on (day-type chips, Members,

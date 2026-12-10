@@ -366,17 +366,6 @@
 		align-items: flex-start;
 		gap: 12px;
 	}
-	.confirm {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 44px;
-	}
-	.confirm input {
-		flex: none;
-		width: 24px;
-		height: 24px;
-	}
 	button.danger {
 		color: var(--warn);
 		min-height: 44px;

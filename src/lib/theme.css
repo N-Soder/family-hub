@@ -253,7 +253,7 @@ button.link {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	min-height: 40px;
+	min-height: 44px;
 	box-sizing: border-box;
 	padding: 6px 14px;
 	border-radius: var(--radius-pill);
@@ -463,4 +463,163 @@ details.card.disclose {
 }
 details.card.disclose[open] {
 	padding-bottom: 16px;
+}
+
+/* ---- Switch: an on/off setting (docs/design.md → "Switch") ----
+   A plain checkbox drawn as a switch, at the right of a 44 px row; it still posts "on".
+     <label class="switch-row"><span>Active</span><input type="checkbox" role="switch" name="active" /></label>
+   A hint under the label: <span>Label<span class="muted">Hint</span></span>. */
+.switch-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+	min-height: 44px;
+	margin: 0 0 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.switch-row > span {
+	flex: 1;
+	min-width: 0;
+}
+.switch-row .muted {
+	display: block;
+	font-weight: 400;
+	font-size: var(--text-sm);
+}
+input[role='switch'] {
+	appearance: none;
+	flex: none;
+	width: 52px;
+	height: 32px;
+	margin: 0;
+	border-radius: var(--radius-pill);
+	background: var(--line-strong);
+	position: relative;
+	cursor: pointer;
+	transition: background 0.15s;
+}
+input[role='switch']::after {
+	content: '';
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 26px;
+	height: 26px;
+	border-radius: var(--radius-round);
+	background: var(--card);
+	box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+	transition: transform 0.15s;
+}
+input[role='switch']:checked {
+	background: var(--accent);
+}
+input[role='switch']:checked::after {
+	transform: translateX(20px);
+}
+
+/* ---- Word switch: plain words, one accent underline, a hairline under the row ----
+   Notes · Gifts, Week · Month, a list's shops (docs/design.md → "Switch"). Links or buttons.
+     <nav class="word-switch" aria-label="Calendar view"><a href="…" class="on" aria-current="page">Week</a><a href="…">Month</a></nav>
+   The current one has `.on` (or aria-pressed="true"). */
+.word-switch {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 24px;
+	margin: 0 0 14px;
+	border-bottom: 1px solid var(--line-strong);
+}
+.word-switch > a,
+.word-switch > button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-width: 44px;
+	min-height: 44px;
+	box-sizing: border-box;
+	margin: 0 0 -1px;
+	padding: 0;
+	background: none;
+	border: none;
+	border-bottom: 2.5px solid transparent;
+	border-radius: 0;
+	color: var(--muted);
+	font: inherit;
+	font-size: var(--text-md);
+	font-weight: 600;
+	text-decoration: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.word-switch > .on,
+.word-switch > [aria-pressed='true'] {
+	color: var(--ink);
+	border-bottom-color: var(--accent);
+}
+
+/* A checkbox that confirms a delete ("Delete Ari and every idea…"): a 44 px row, a 24 px box.
+     <label class="confirm"><input type="checkbox" name="confirm" /> Delete it for everyone</label> */
+label.confirm {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	margin: 0 0 8px;
+}
+label.confirm > input {
+	flex: none;
+	width: 24px;
+	height: 24px;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+/* A quiet fold inside a list ("Later 2", "Ticked 7", "Given (3)"): muted text, no triangle,
+   ink when open. <details class="fold"><summary>Later <span>2</span></summary>…</details> */
+details.fold > summary {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: fit-content;
+	min-height: 44px;
+	padding: 0 4px;
+	list-style: none;
+	cursor: pointer;
+	color: var(--muted);
+	font-weight: 600;
+}
+details.fold > summary::-webkit-details-marker {
+	display: none;
+}
+details.fold[open] > summary {
+	color: var(--ink);
+}
+
+/* Plain action: an icon or accent text with no box, at least 44 × 44 (docs/design.md → "Actions").
+     <button class="plain"><Glyph name="plus" size={22} /> New note</button>
+     <button class="plain" aria-label="Add"><Glyph name="plus" size={24} /></button>   (an add row's +)
+     <button class="plain menu" aria-label="List options"><Glyph name="more" size={26} /></button>   (⋯) */
+button.plain,
+a.plain {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	flex: none;
+	min-width: 44px;
+	min-height: 44px;
+	box-sizing: border-box;
+	padding: 0 4px;
+	background: none;
+	border: none;
+	border-radius: var(--radius-sm);
+	color: var(--accent-ink);
+	font-weight: 600;
+	text-decoration: none;
+	--glyph-bg-opacity: 0;
+	-webkit-tap-highlight-color: transparent;
+}
+.plain.menu {
+	color: var(--muted);
 }

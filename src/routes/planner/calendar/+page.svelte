@@ -33,7 +33,7 @@
 	<a class="find" href="/planner/calendar/search" aria-label="Search the calendar"><Glyph name="search" size={28} /></a>
 </div>
 
-<nav class="side" aria-label="Calendar view">
+<nav class="word-switch" aria-label="Calendar view">
 	<a href={sideHref('week')} class:on={data.view === 'week'} aria-current={data.view === 'week' ? 'page' : undefined} data-sveltekit-replacestate>Week</a>
 	<a href={sideHref('month')} class:on={data.view === 'month'} aria-current={data.view === 'month' ? 'page' : undefined} data-sveltekit-replacestate>Month</a>
 </nav>
@@ -104,28 +104,9 @@
 		margin-right: -8px;
 		color: var(--accent-ink);
 	}
-	/* Week · Month: the same plain-word switch as Notes · Gifts (ADR-39). */
-	.side {
-		display: flex;
-		gap: 24px;
-		margin: 0 0 6px;
-		border-bottom: 1px solid var(--line-strong);
-	}
-	.side a {
-		display: flex;
-		align-items: center;
-		min-width: 44px;
-		min-height: 44px;
-		margin-bottom: -1px;
-		border-bottom: 2.5px solid transparent;
-		color: var(--muted);
-		text-decoration: none;
-		font-weight: 600;
-		font-size: var(--text-md);
-	}
-	.side a.on {
-		color: var(--ink);
-		border-bottom-color: var(--accent);
+	/* Week · Month: the shared .word-switch, closer to the step row. */
+	.word-switch {
+		margin-bottom: 6px;
 	}
 	.step {
 		display: flex;

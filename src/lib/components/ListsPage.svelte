@@ -235,7 +235,7 @@
 				{#if editing}
 					<button class="small" onclick={() => (editing = false)}>Done</button>
 				{:else}
-					<button class="plain" onclick={() => ((menu = !menu), (switcher = false))} aria-expanded={menu} aria-label="List options"><Glyph name="more" size={26} /></button>
+					<button class="plain menu" onclick={() => ((menu = !menu), (switcher = false))} aria-expanded={menu} aria-label="List options"><Glyph name="more" size={26} /></button>
 				{/if}
 			</div>
 
@@ -311,7 +311,7 @@
 						<summary>Delete list</summary>
 						<form method="POST" action={act('deleteList')}>
 							<input type="hidden" name="listId" value={list.id} />
-							<label class="row"><input type="checkbox" name="confirm" /> Delete “{list.name}” and everything on it</label>
+							<label class="confirm"><input type="checkbox" name="confirm" /> Delete “{list.name}” and everything on it</label>
 							{#if form?.listErrors?.confirm}<p class="error">{form.listErrors.confirm}</p>{/if}
 							<button class="ghost danger">Delete list</button>
 						</form>
@@ -322,7 +322,7 @@
 			{@render notices()}
 			<!-- The shop switch (ADR-41): plain words like the Lists · Tasks · Notes · Gifts switch. -->
 			{#if shops.length && !editing}
-				<div class="shop-switch" role="group" aria-label="Shopping at">
+				<div class="word-switch shop-switch" role="group" aria-label="Shopping at">
 					<button aria-pressed={atShop === null} class:on={atShop === null} onclick={() => pickShop(null)}>All</button>
 					{#each shops as shop (shop.id)}
 						<button aria-pressed={atShop === shop.id} class:on={atShop === shop.id} class="tone-{shop.tone}" onclick={() => pickShop(shop.id)}><span class="dot"></span>{shop.name}</button>
@@ -337,7 +337,7 @@
 					<li class="add-row">
 						<form class="add" method="POST" action={act('add')} use:enhance={add}>
 							<input type="hidden" name="listId" value={list.id} />
-							<button class="plain plus" aria-label="Add"><Glyph name="plus" size={24} /></button>
+							<button class="plain" aria-label="Add"><Glyph name="plus" size={24} /></button>
 							<input
 								bind:this={addInput}
 								name="title"
@@ -472,23 +472,6 @@
 		overflow-wrap: anywhere;
 	}
 	/* +, ⋯: a bare icon with a 44 px tap area. */
-	.plain {
-		flex: none;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		display: grid;
-		place-items: center;
-		background: none;
-		border: none;
-		border-radius: var(--radius-sm);
-		color: var(--muted);
-		-webkit-tap-highlight-color: transparent;
-	}
-	.plain.plus {
-		color: var(--accent-ink);
-		--glyph-bg-opacity: 0;
-	}
 	.head .plain {
 		margin-right: -10px;
 	}
@@ -611,10 +594,6 @@
 	}
 	.sub form {
 		margin-top: 10px;
-	}
-	.sub label.row {
-		min-height: 44px;
-		margin-bottom: 10px;
 	}
 	.new select {
 		padding: 10px 12px;
@@ -749,33 +728,7 @@
 		white-space: nowrap;
 	}
 	.shop-switch {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0 22px;
-		border-bottom: 1px solid var(--line);
 		margin: -4px 0 14px;
-	}
-	.shop-switch button {
-		display: inline-flex;
-		align-items: center;
-		gap: 7px;
-		min-height: 44px;
-		padding: 0;
-		margin-bottom: -1px;
-		background: none;
-		border: none;
-		border-bottom: 2px solid transparent;
-		border-radius: 0;
-		min-width: 44px;
-		justify-content: center;
-		color: var(--muted);
-		font: inherit;
-		font-weight: 500;
-		-webkit-tap-highlight-color: transparent;
-	}
-	.shop-switch button.on {
-		color: var(--ink);
-		border-bottom-color: var(--accent);
 	}
 	li.away {
 		opacity: 0.45;
@@ -835,26 +788,10 @@
 	.error + .fold {
 		margin-top: 14px;
 	}
-	.fold summary {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 44px;
-		cursor: pointer;
-		color: var(--muted);
-		font-weight: 600;
-		padding: 0 4px;
-		list-style: none;
-		width: fit-content;
-	}
-	.fold summary::-webkit-details-marker {
-		display: none;
-	}
-	.fold[open] summary {
-		color: var(--ink);
-	}
 	.clear {
-		margin: 12px 4px 0;
+		min-height: 44px;
+		margin: 4px 0 0;
+		padding: 0 4px;
 	}
 	.small {
 		font-size: var(--text-sm);

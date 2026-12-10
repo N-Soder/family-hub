@@ -16,7 +16,8 @@ baby (Juno), two adults, morning and bedtime routines, a baby's day plan, lists 
 dates and repeats, gift ideas, notes, and calendar events including past visits. Dates are relative to
 today, and every run starts fresh.
 
-- **Planner**: http://localhost:5173/planner, PIN `123456`. Best on a phone-sized window.
+- **Planner**: http://localhost:5173/planner, PIN `123456`. Up to 640 px wide it is the phone layout (bottom tabs, Routines
+  from Home); wider, the tablet layout (header links with Routines, two columns, an item beside its list).
 - **Kid view**: http://localhost:5173/planner/kids, or Planner → Routines → **Kid view**.
   It opens on each child's current or next routine; tap the tabs to switch.
 - **Wall**: http://localhost:5173/sim, **Direct** tab. Without Tesserae the Today and Agenda

@@ -7,7 +7,6 @@ import {
 	dueState,
 	nextDue,
 	nextOnSchedule,
-	progress,
 	repeatLabel,
 	skipDue,
 	type Repeat
@@ -102,12 +101,6 @@ describe('due states and labels', () => {
 		expect(dueLabel('2026-11-14', today, 'soon')).toBe('In 12 days');
 		expect(dueLabel('2026-12-25', today, 'later')).toBe('25 Dec');
 		expect(dueLabel('2027-11-02', today, 'later')).toBe('2 Nov 2027');
-	});
-	it('progress fills through the interval', () => {
-		expect(progress('2027-11-02', today, 12, 'month')).toBeCloseTo(0, 2);
-		expect(progress(today, today, 12, 'month')).toBe(1);
-		expect(progress('2026-10-01', today, 12, 'month')).toBe(1);
-		expect(progress('2026-11-09', today, 2, 'week')).toBe(0.5);
 	});
 	it('describes the repeat and the history', () => {
 		expect(repeatLabel({ every: 12, unit: 'month', mode: 'after' })).toBe('Every 12 months');

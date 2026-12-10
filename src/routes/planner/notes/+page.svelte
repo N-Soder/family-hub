@@ -59,16 +59,7 @@
 	}
 	/* Plain text action in accent, no pill (ADR-39, docs/design.md). */
 	.plain {
-		display: inline-flex;
-		align-items: center;
-		gap: 4px;
-		min-height: 44px;
 		margin-right: -4px;
-		padding: 0 4px;
-		background: none;
-		border: none;
-		color: var(--accent-ink);
-		--glyph-bg-opacity: 0;
 	}
 	.notes {
 		list-style: none;

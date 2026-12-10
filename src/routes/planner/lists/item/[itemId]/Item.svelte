@@ -356,9 +356,6 @@
 		margin-bottom: 6px;
 	}
 	/* Every choice is a full 44 px tap target. */
-	.when .choice {
-		min-height: 44px;
-	}
 	.grow {
 		flex: 1 1 160px;
 		margin-bottom: 8px;

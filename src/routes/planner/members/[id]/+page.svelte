@@ -63,7 +63,7 @@
 </div>
 <details class="card disclose" open={Boolean(form?.templateErrors)}>
 	<summary>Add routine</summary>
-	<form method="POST" action="?/addTemplate" class="tplform">
+	<form method="POST" action="?/addTemplate">
 		<TemplateFields errors={form?.templateErrors ?? {}} />
 		<button>Add routine</button>
 	</form>
@@ -100,24 +100,6 @@
 		min-height: 44px;
 	}
 	button {
-		min-height: 44px;
-	}
-	/* Day checkboxes and the active switch in the shared routine fields: 44 px targets. */
-	.tplform :global(fieldset.days) {
-		gap: 0 6px;
-	}
-	.tplform :global(fieldset.days label) {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 44px;
-		min-width: 44px;
-		padding-right: 10px;
-	}
-	.tplform :global(label.field:has(input[type='checkbox'])) {
-		display: flex;
-		align-items: center;
-		gap: 8px;
 		min-height: 44px;
 	}
 </style>

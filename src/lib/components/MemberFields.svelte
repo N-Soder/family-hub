@@ -24,7 +24,7 @@
 	</label>
 </div>
 <div class="field">Glyph <GlyphPicker name="icon" value={m?.icon} /></div>
-<label class="active-row">
+<label class="switch-row">
 	<span>Active</span>
 	<input type="checkbox" role="switch" name="active" checked={m?.active ?? true} />
 </label>
@@ -33,49 +33,5 @@
 	.kinds > label {
 		flex: 1 1 200px;
 		min-width: 0;
-	}
-	.active-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		min-height: 44px;
-		margin: 0 0 14px;
-		font-weight: 600;
-	}
-	/* A plain checkbox drawn as a switch (same look as Settings). */
-	input[role='switch'] {
-		appearance: none;
-		flex: none;
-		width: 52px;
-		height: 32px;
-		margin: 0;
-		border-radius: var(--radius-pill);
-		background: var(--line-strong);
-		position: relative;
-		cursor: pointer;
-		transition: background 0.15s;
-	}
-	input[role='switch']::after {
-		content: '';
-		position: absolute;
-		top: 3px;
-		left: 3px;
-		width: 26px;
-		height: 26px;
-		border-radius: var(--radius-round);
-		background: var(--card);
-		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-		transition: transform 0.15s;
-	}
-	input[role='switch']:checked {
-		background: var(--accent);
-	}
-	input[role='switch']:checked::after {
-		transform: translateX(20px);
-	}
-	input[role='switch']:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 </style>

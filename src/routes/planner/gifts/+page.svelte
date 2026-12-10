@@ -58,7 +58,7 @@
 		<!-- Adding is the first row of the list: + , the idea, and who it is for. -->
 		<li class="add-row">
 			<form class="add" method="POST" action="?/addIdea" use:enhance={keep(['title'])}>
-				<button class="plus" aria-label="Add idea"><Glyph name="plus" size={24} /></button>
+				<button class="plain" aria-label="Add idea"><Glyph name="plus" size={24} /></button>
 				<input name="title" placeholder="Add a gift idea" aria-label="Gift idea" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" required />
 				<select name="personId" bind:value={personId} aria-label="For" required>
 					<option value="" disabled>For…</option>
@@ -103,19 +103,6 @@
 		--glyph-bg-opacity: 0;
 	}
 	/* Plain accent actions, no pill, 44px targets (ADR-39, docs/design.md). */
-	.plain,
-	.plus {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 4px;
-		min-height: 44px;
-		padding: 0 4px;
-		background: none;
-		border: none;
-		color: var(--accent-ink);
-		--glyph-bg-opacity: 0;
-	}
 	.head .plain {
 		margin-right: -4px;
 	}
@@ -156,11 +143,6 @@
 		display: flex;
 		align-items: center;
 		margin: 0;
-	}
-	.add .plus {
-		flex: none;
-		width: 44px;
-		padding: 0;
 	}
 	.add input {
 		flex: 1;

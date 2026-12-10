@@ -46,7 +46,7 @@
 		font-family: var(--serif);
 		font-variation-settings: 'SOFT' 100, 'WONK' 1;
 		font-weight: 650;
-		font-size: 1.35rem;
+		font-size: var(--text-lg);
 	}
 	.what {
 		min-width: 0;

@@ -10,7 +10,6 @@ import {
 	dueState,
 	nextDue,
 	ONE_OFF_LEAD_DAYS,
-	progress,
 	repeatLabel,
 	skipDue,
 	type DueState,
@@ -41,8 +40,6 @@ export interface ItemMeta {
 	label: string;
 	/** "Every 12 months"; null for a one-off. */
 	repeat: string | null;
-	/** 0–1 through the interval (repeating items only). */
-	progress: number | null;
 }
 export type ViewItem = ItemRow & { meta: ItemMeta | null };
 
@@ -67,8 +64,7 @@ export function itemMeta(i: ItemRow, today: string): ItemMeta | null {
 		due: i.dueDate,
 		state,
 		label: dueLabel(i.dueDate, today, state),
-		repeat: r ? repeatLabel(r) : null,
-		progress: r ? progress(i.dueDate, today, r.every, r.unit) : null
+		repeat: r ? repeatLabel(r) : null
 	};
 }
 

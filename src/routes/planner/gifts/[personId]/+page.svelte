@@ -54,7 +54,7 @@
 		<h1>{person.name}</h1>
 		{#if person.birthdayLabel}<p class="muted sub">Birthday {person.birthdayLabel}</p>{/if}
 	</div>
-	<button class="more" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Person options"><Glyph name="more" size={24} /></button>
+	<button class="plain menu" onclick={() => (menu = !menu)} aria-expanded={menu} aria-label="Person options"><Glyph name="more" size={26} /></button>
 </div>
 {#if person.notes && !menu}<p class="muted notes-line">{firstLine(person.notes)}</p>{/if}
 
@@ -111,7 +111,7 @@
 	<!-- Adding is the first row of the list. Enter adds and keeps the keyboard up. -->
 	<li class="add-row">
 		<form class="add" method="POST" action="?/addIdea" use:enhance={add}>
-			<button class="plain plus" aria-label="Add"><Glyph name="plus" size={24} /></button>
+			<button class="plain" aria-label="Add"><Glyph name="plus" size={24} /></button>
 			<input bind:this={addInput} name="title" placeholder="Add an idea" aria-label="New idea" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" required />
 		</form>
 	</li>
@@ -151,7 +151,7 @@
 {/if}
 
 {#if data.given.length}
-	<details class="history">
+	<details class="fold history">
 		<summary>Given ({data.given.reduce((n, g) => n + g.items.length, 0)})</summary>
 		{#each data.given as g (g.occasion)}
 			<h3>{g.occasion}</h3>
@@ -182,18 +182,8 @@
 	.notes-line {
 		margin: 6px 0 0;
 	}
-	/* Plain icon, no circle (ADR-39). */
-	.more {
-		flex: none;
-		width: 44px;
-		height: 44px;
+	.menu {
 		margin-right: -8px;
-		padding: 0;
-		display: grid;
-		place-items: center;
-		background: none;
-		border: none;
-		color: var(--ink);
 	}
 	.bday {
 		margin-top: 6px;
@@ -218,18 +208,6 @@
 	}
 	details.card form {
 		margin-top: 4px;
-	}
-	.confirm {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 44px;
-		margin-bottom: 8px;
-	}
-	.confirm input {
-		flex: none;
-		width: 24px;
-		height: 24px;
 	}
 	h2 {
 		margin: 18px 0 8px;
@@ -270,17 +248,6 @@
 		align-items: center;
 		gap: 0;
 		margin-left: -7px;
-	}
-	.plain {
-		display: inline-grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		background: none;
-		border: none;
-		color: var(--accent-ink);
-		--glyph-bg-opacity: 0;
 	}
 	.add input:not([type='hidden']) {
 		flex: 1;
@@ -343,14 +310,5 @@
 	}
 	.history {
 		margin-top: 22px;
-	}
-	.history summary {
-		display: flex;
-		align-items: center;
-		min-height: 44px;
-		cursor: pointer;
-		color: var(--muted);
-		font-weight: 600;
-		padding: 0 4px;
 	}
 </style>

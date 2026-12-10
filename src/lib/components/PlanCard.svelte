@@ -313,8 +313,8 @@
 		display: block;
 		width: 100%;
 		min-height: 60px;
-		font-size: 1.25rem;
-		border-radius: 20px;
+		font-size: var(--text-lg);
+		border-radius: var(--radius-lg);
 	}
 	.wake {
 		background: #f4a72c;

@@ -46,7 +46,10 @@
 	<form method="POST" action="?/save" use:enhance={keep()}>
 		<label class="field">Name <input name="name" value={data.template.name} required maxlength="60" /></label>
 		{#if form?.errors?.name}<p class="error">{form.errors.name}</p>{/if}
-		<label class="field check"><input type="checkbox" name="active" checked={data.template.active} /> In use (switches {data.member.name}’s other plans off)</label>
+		<label class="switch-row">
+			<span>In use<span class="muted">Switches {data.member.name}’s other plans off</span></span>
+			<input type="checkbox" role="switch" name="active" checked={data.template.active} />
+		</label>
 		<button>Save plan</button>
 	</form>
 </details>
@@ -170,9 +173,6 @@
 		font-size: var(--text-sm);
 		margin-bottom: 4px;
 	}
-	.preview :global(.choice) {
-		min-height: 44px;
-	}
 	.preview p {
 		margin: 6px 0 0;
 		font-size: var(--text-sm);
@@ -180,20 +180,6 @@
 	.danger {
 		margin-left: auto;
 		color: var(--warn);
-	}
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 44px;
-		margin: 0;
-		font-weight: 600;
-	}
-	.check input {
-		width: 22px;
-		height: 22px;
-		margin: 0;
-		accent-color: var(--accent);
 	}
 	/* Step rows and the form buttons: full-width stack on phones. */
 	@media (max-width: 640px) {

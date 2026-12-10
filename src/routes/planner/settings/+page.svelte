@@ -46,9 +46,9 @@
 <!-- Its one choice is for phones, so desktop has no card. -->
 <section class="card phone-only">
 	<h2>This device</h2>
-	<label class="pref switch">
+	<label class="switch-row">
 		<span>
-			<span class="label">Show setup tools here</span>
+			Show setup tools here
 			<span class="muted">The “Today is” day-type chips on Routines, plus Members and Schedule above.</span>
 		</span>
 		<input
@@ -267,59 +267,8 @@
 	.tile:hover {
 		border-color: var(--tone);
 	}
-	.pref {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 8px 16px;
-		padding: 10px 0;
-	}
-	.label {
-		display: block;
-		font-weight: 600;
-	}
-	.switch > span {
-		flex: 1;
-		min-width: 0;
-	}
-	.switch .muted {
-		font-size: var(--text-sm);
-	}
-	/* A plain checkbox drawn as a switch. */
-	input[role='switch'] {
-		appearance: none;
-		flex: none;
-		width: 52px;
-		height: 32px;
+	.switch-row {
 		margin: 0;
-		border-radius: var(--radius-pill);
-		background: var(--line-strong);
-		position: relative;
-		cursor: pointer;
-		transition: background 0.15s;
-	}
-	input[role='switch']::after {
-		content: '';
-		position: absolute;
-		top: 3px;
-		left: 3px;
-		width: 26px;
-		height: 26px;
-		border-radius: var(--radius-round);
-		background: var(--card);
-		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
-		transition: transform 0.15s;
-	}
-	input[role='switch']:checked {
-		background: var(--accent);
-	}
-	input[role='switch']:checked::after {
-		transform: translateX(20px);
-	}
-	input[role='switch']:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
 	}
 	.place {
 		display: flex;

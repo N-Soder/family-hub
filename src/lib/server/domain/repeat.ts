@@ -84,12 +84,6 @@ export function dueState(due: string, today: string, leadDays: number): DueState
 	return d <= leadDays ? 'soon' : 'later';
 }
 
-/** How far through the interval it is: 0 just done, 1 due (and beyond). */
-export function progress(due: string, today: string, every: number, unit: RepeatUnit): number {
-	const span = intervalDays(every, unit);
-	return Math.min(1, Math.max(0, 1 - daysBetween(today, due) / span));
-}
-
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

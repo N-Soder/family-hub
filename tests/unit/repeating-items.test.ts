@@ -135,7 +135,7 @@ describe('repeating list items', () => {
 		const { db, id } = await house();
 		const x = addItem(db, id, 'Book dentist', NOW).itemId;
 		setSchedule(db, x, { due: '2026-11-06', repeat: null, leadDays: null }, NOW);
-		expect(listDetail(db, id, NOW)!.open[0].meta).toMatchObject({ label: 'In 4 days', repeat: null, progress: null });
+		expect(listDetail(db, id, NOW)!.open[0].meta).toMatchObject({ label: 'In 4 days', repeat: null });
 		expect(setItemDone(db, x, true, 'planner', NOW)).toBe(true);
 		expect(listDetail(db, id, new Date(NOW.getTime() + TICK_GRACE_MS))!.done).toHaveLength(1);
 	});

@@ -29,7 +29,10 @@
 	</div>
 </fieldset>
 {#if errors.days}<p class="error">{errors.days}</p>{/if}
-<label class="field check"><input type="checkbox" name="active" checked={t?.active ?? true} /> Active</label>
+<label class="switch-row">
+	<span>Active</span>
+	<input type="checkbox" role="switch" name="active" checked={t?.active ?? true} />
+</label>
 
 <style>
 	.three {
@@ -53,9 +56,6 @@
 		padding: 0;
 		margin: 0 0 12px;
 	}
-	.days .choice {
-		min-height: 44px;
-	}
 	legend {
 		font-weight: 600;
 		padding: 0;
@@ -64,18 +64,5 @@
 	.small {
 		font-size: var(--text-sm);
 		margin-top: -6px;
-	}
-	.check {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-height: 44px;
-		margin: 0;
-	}
-	.check input {
-		width: 22px;
-		height: 22px;
-		margin: 0;
-		accent-color: var(--accent);
 	}
 </style>
