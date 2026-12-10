@@ -26,13 +26,13 @@
 	}
 	input {
 		font: inherit;
-		font-size: 1.6rem;
+		font-size: var(--text-lg);
 		letter-spacing: 0.4em;
 		text-align: center;
 		width: 100%;
 		box-sizing: border-box;
 		padding: 12px;
-		border-radius: 16px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--bg);
 		color: var(--ink);
@@ -40,5 +40,6 @@
 	}
 	button {
 		width: 100%;
+		min-height: 44px;
 	}
 </style>

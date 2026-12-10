@@ -5,6 +5,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
+<div class="narrow">
 <h1>Devices</h1>
 {#if form?.token}
 	<div class="card shown-once" role="status">
@@ -50,8 +51,8 @@
 	{/each}
 </div>
 
-<details class="card">
-	<summary><strong>Add device</strong></summary>
+<details class="card disclose">
+	<summary>Add device</summary>
 	<p class="muted small">Use the device id Tesserae shows under Settings → Devices, then “Set up on Tesserae”.</p>
 	<form method="POST" action="?/add" use:enhance={keep(['name', 'shortLabel', 'id'])}>
 		<label class="field">Device id <input name="id" required pattern="[a-z][a-z0-9_\-]{'{'}1,31{'}'}" /></label>
@@ -76,12 +77,13 @@
 		{/if}
 	{/if}
 </div>
+</div>
 
 <style>
 	pre {
 		white-space: pre-wrap;
 		word-break: break-all;
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		user-select: all;
 	}
 	.dev {
@@ -96,19 +98,19 @@
 		border-top: none;
 	}
 	.small {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.shown-once code {
 		display: block;
 		margin-top: 8px;
 		word-break: break-all;
-		font-size: 0.95rem;
-	}
-	summary {
-		cursor: pointer;
+		font-size: var(--text-sm);
 	}
 	h3 {
-		font-size: 1rem;
+		font-size: var(--text-md);
 		margin: 12px 0 4px;
+	}
+	button {
+		min-height: 44px;
 	}
 </style>

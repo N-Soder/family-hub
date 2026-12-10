@@ -67,13 +67,13 @@
 	}
 	.label small {
 		font-weight: 600;
-		font-size: 0.7rem;
+		font-size: var(--text-xs);
 		color: var(--accent);
 	}
 	.choices {
 		flex: 1;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
 		gap: 4px;
 	}
 	.choice {
@@ -82,8 +82,8 @@
 		gap: 0;
 		padding: 4px 2px;
 		min-height: 48px;
-		border-radius: 10px;
-		font-size: 0.75rem;
+		border-radius: var(--radius-sm);
+		font-size: var(--text-xs);
 		line-height: 1.15;
 	}
 </style>

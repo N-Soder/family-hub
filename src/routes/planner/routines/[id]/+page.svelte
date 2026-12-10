@@ -35,23 +35,24 @@
 	const timerLabel = (s: (typeof data.steps)[number]) => (s.timer ? ` · ⏱ ${s.usualMin ? `usually ${fmtMin(s.usualMin)}` : 'timer'}` : '');
 </script>
 
+<div class="narrow">
 <BackLink href={`/planner/members/${data.member.id}`} label={data.member.name} />
 <h1>{data.template.name}</h1>
 {#if form?.saved}<p role="status" class="muted">{form.saved}</p>{/if}
 
 {#if isPlan}
-<details class="card" open={Boolean(form?.errors)}>
-	<summary><strong>Plan settings</strong> <span class="muted">{data.template.active ? 'in use' : 'not in use'}</span></summary>
+<details class="card disclose" open={Boolean(form?.errors)}>
+	<summary>Plan settings <span class="muted meta">{data.template.active ? 'in use' : 'not in use'}</span></summary>
 	<form method="POST" action="?/save" use:enhance={keep()}>
 		<label class="field">Name <input name="name" value={data.template.name} required maxlength="60" /></label>
 		{#if form?.errors?.name}<p class="error">{form.errors.name}</p>{/if}
-		<label class="field"><input type="checkbox" name="active" checked={data.template.active} /> In use (switches {data.member.name}’s other plans off)</label>
+		<label class="field check"><input type="checkbox" name="active" checked={data.template.active} /> In use (switches {data.member.name}’s other plans off)</label>
 		<button>Save plan</button>
 	</form>
 </details>
 {:else}
-<details class="card" open={Boolean(form?.errors)}>
-	<summary><strong>Routine settings</strong> <span class="muted">{data.template.windowStart}–{data.template.windowEnd}</span></summary>
+<details class="card disclose" open={Boolean(form?.errors)}>
+	<summary>Routine settings <span class="muted meta">{data.template.windowStart}–{data.template.windowEnd}</span></summary>
 	<form method="POST" action="?/save" use:enhance={keep()}>
 		<TemplateFields t={data.template} errors={form?.errors ?? {}} />
 		<button>Save routine</button>
@@ -77,11 +78,11 @@
 {#if !isPlan}<p class="muted">The wall shows {data.member.displayMode === 'picture' ? 6 : 8} steps for {data.member.name}; extra steps are listed as “more in the Planner”.</p>{/if}
 {#if form?.stepErrors}<p class="error" role="alert">{Object.values(form.stepErrors)[0]}</p>{/if}
 {#each data.steps as s, i (s.id)}
-	<details class="card step" class:inactive={!s.active} class:skipped={!shows(s.dayTypeIdsJson)}>
+	<details class="card disclose step" class:inactive={!s.active} class:skipped={!shows(s.dayTypeIdsJson)}>
 		<summary>
 			<span class="n">{i + 1}</span>
 			<Glyph name={s.icon} size={26} />
-			<strong>{s.title}</strong>
+			<span class="stitle">{s.title}</span>
 			<span class="tags">
 				{#if isPlan}
 				<span class="muted every">{whenLabel(s, i)}{timerLabel(s)}</span>
@@ -115,21 +116,23 @@
 	</details>
 {/each}
 
-<details class="card" open={data.steps.length === 0}>
-	<summary><strong>Add step</strong></summary>
+<details class="card disclose" open={data.steps.length === 0}>
+	<summary>Add step</summary>
 	<form method="POST" action="?/addStep" use:enhance={keep(['title'])}>
 		<StepFields dayTypes={data.dayTypes} plan={isPlan} earlier={data.steps.map((e, n) => ({ id: e.id, title: `${n + 1}. ${e.title}` }))} />
 		<button>Add step</button>
 	</form>
 </details>
+</div>
 
 <style>
 	summary {
-		cursor: pointer;
-		display: flex;
-		align-items: center;
-		gap: 10px;
 		flex-wrap: wrap;
+		gap: 4px 10px;
+	}
+	.meta {
+		font-weight: 400;
+		font-size: var(--text-sm);
 	}
 	.step form {
 		margin-top: 12px;
@@ -137,6 +140,13 @@
 	.n {
 		width: 1.6em;
 		color: var(--muted);
+		font-weight: 500;
+	}
+	.stitle {
+		font-size: var(--text-md);
+	}
+	.step > summary::after {
+		margin-left: 4px;
 	}
 	.inactive,
 	.skipped:not([open]) {
@@ -147,24 +157,51 @@
 		gap: 4px;
 		flex-wrap: wrap;
 		margin-left: auto;
+		font-weight: 400;
 	}
 	.every {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.preview {
 		margin-bottom: 12px;
 	}
 	.preview > span {
 		display: block;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		margin-bottom: 4px;
+	}
+	.preview :global(.choice) {
+		min-height: 44px;
 	}
 	.preview p {
 		margin: 6px 0 0;
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	.danger {
 		margin-left: auto;
 		color: var(--warn);
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		margin: 0;
+		font-weight: 600;
+	}
+	.check input {
+		width: 22px;
+		height: 22px;
+		margin: 0;
+		accent-color: var(--accent);
+	}
+	/* Step rows and the form buttons: full-width stack on phones. */
+	@media (max-width: 640px) {
+		.step .row button {
+			flex: 1 1 40%;
+		}
+		.danger {
+			margin-left: 0;
+		}
 	}
 </style>

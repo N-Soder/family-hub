@@ -23,6 +23,8 @@
 	// The switch keeps the selected date in view.
 	const sideHref = (view: 'week' | 'month') => to(view, page.selected);
 	const todayHref = $derived(data.view === 'month' ? '/planner/calendar?view=month' : '/planner/calendar');
+	// Tablet cells list this many titles, then "+N".
+	const SHOWN = 3;
 	const dots = (n: number) => Array(Math.min(n, 3));
 </script>
 
@@ -78,6 +80,10 @@
 			>
 				<b>{c.day}</b>
 				<span class="dots">{#each dots(c.events.length) as _, j (j)}<i></i>{/each}</span>
+				<span class="titles" aria-hidden="true">
+					{#each c.events.slice(0, SHOWN) as e (e.key)}<span class:past={e.past}>{e.title}</span>{/each}
+					{#if c.events.length > SHOWN}<span class="plus">+{c.events.length - SHOWN}</span>{/if}
+				</span>
 			</a>
 		{/each}
 	</div>
@@ -108,13 +114,14 @@
 	.side a {
 		display: flex;
 		align-items: center;
+		min-width: 44px;
 		min-height: 44px;
 		margin-bottom: -1px;
 		border-bottom: 2.5px solid transparent;
 		color: var(--muted);
 		text-decoration: none;
 		font-weight: 600;
-		font-size: 1.05rem;
+		font-size: var(--text-md);
 	}
 	.side a.on {
 		color: var(--ink);
@@ -146,7 +153,7 @@
 		flex: 1;
 		text-align: center;
 		font-weight: 600;
-		font-size: 1.05rem;
+		font-size: var(--text-md);
 		font-variant-numeric: tabular-nums;
 	}
 	.now {
@@ -174,6 +181,7 @@
 	.week li.past {
 		opacity: 0.6;
 	}
+	/* Today is the only accent in the week. */
 	.week li.today :global(b),
 	.week li.today :global(.wd) {
 		color: var(--accent-ink);
@@ -191,7 +199,7 @@
 	}
 	.head {
 		text-align: center;
-		font-size: 0.7rem;
+		font-size: var(--text-xs);
 		font-weight: 700;
 		color: var(--muted);
 	}
@@ -200,9 +208,9 @@
 		flex-direction: column;
 		align-items: center;
 		gap: 2px;
-		min-height: 48px;
-		padding: 3px 0;
-		border-radius: 10px;
+		min-height: 52px;
+		padding: 4px 0;
+		border-radius: var(--radius-sm);
 		background: var(--card);
 		color: var(--ink);
 		text-decoration: none;
@@ -211,20 +219,21 @@
 		opacity: 0.4;
 	}
 	.cell b {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		font-weight: 600;
-		line-height: 1.2;
+		line-height: 1.3;
 		font-variant-numeric: tabular-nums;
 	}
+	/* Today: the number in an accent pill. The chosen day: a warm tint, as in the week. */
 	.cell.today b {
-		min-width: 1.5em;
-		border-radius: 999px;
+		min-width: 1.6em;
+		border-radius: var(--radius-pill);
 		background: var(--accent);
 		color: var(--on-accent);
 		text-align: center;
 	}
 	.cell.on {
-		box-shadow: inset 0 0 0 2px var(--accent);
+		background: var(--sun-soft);
 	}
 	.dots {
 		display: flex;
@@ -234,8 +243,11 @@
 	.dots i {
 		width: 5px;
 		height: 5px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--ink);
+	}
+	.titles {
+		display: none;
 	}
 	.chosen {
 		margin-top: 12px;
@@ -252,5 +264,67 @@
 		margin: 4px 0 -10px 50px;
 		font-weight: 500;
 		text-decoration: none;
+	}
+	/* Tablet: the week in two columns of day cards; month cells are tall and name their events. */
+	@media (min-width: 641px) {
+		.week {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 14px;
+			padding: 0;
+			background: none;
+			box-shadow: none;
+			border: 0;
+		}
+		.week li,
+		.week li + li,
+		.week li.picked {
+			margin: 0;
+			padding: 14px 16px;
+			border: 0;
+			border-radius: var(--radius-lg);
+			background: var(--card);
+			box-shadow: var(--shadow);
+		}
+		.week li.picked {
+			background: var(--sun-soft);
+		}
+		.grid {
+			gap: 6px;
+		}
+		.cell {
+			align-items: stretch;
+			min-height: 112px;
+			padding: 6px 8px;
+		}
+		.cell b {
+			align-self: flex-start;
+		}
+		.dots {
+			display: none;
+		}
+		.titles {
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			min-width: 0;
+			font-size: var(--text-xs);
+			line-height: 1.3;
+		}
+		.titles span {
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+		.titles .past {
+			opacity: 0.55;
+		}
+		.titles .plus {
+			color: var(--muted);
+			font-weight: 600;
+		}
+		.chosen {
+			padding: 16px;
+		}
 	}
 </style>

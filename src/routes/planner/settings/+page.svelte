@@ -63,6 +63,9 @@
 	</label>
 </section>
 
+<div class="cols-2">
+<div class="group">
+<h2 class="gh">Wall and board</h2>
 <section class="card weather">
 	<h2>Weather on the wall</h2>
 	{#if data.place}
@@ -137,6 +140,10 @@
 	{/if}
 </section>
 
+</div>
+
+<div class="group">
+<h2 class="gh">Household and security</h2>
 <div class="card">
 	<h2>Household</h2>
 	<p>Time zone: <strong>{data.tz}</strong> · display day rolls over at <strong>{data.rollover}</strong></p>
@@ -163,20 +170,23 @@
 	<button class="ghost">Sign out all devices</button>
 </form>
 
+</div>
+</div>
+
 <form method="POST" action="/planner/login?/logout" class="logout">
 	<button class="ghost"><Glyph name="signOut" size={20} />Log out</button>
 </form>
 
 <style>
 	.board code {
-		font-size: 0.95em;
+		font-size: var(--text-sm);
 		user-select: all;
 	}
 	.board .code {
 		margin: 8px 0 4px;
 	}
 	.board .digits {
-		font: 700 2.2rem/1 var(--sans);
+		font: 700 var(--text-xl)/1 var(--sans);
 		letter-spacing: 0.18em;
 	}
 	.boards {
@@ -185,6 +195,7 @@
 		padding: 0;
 	}
 	.boards li {
+		min-height: 44px;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
@@ -197,9 +208,48 @@
 	}
 	.hub {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: 12px;
-		margin-bottom: 12px;
+		gap: 14px;
+		margin-bottom: 14px;
+	}
+	@media (min-width: 641px) {
+		.hub {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		/* An odd tile out takes the whole row: no orphan gap. */
+		.hub > :last-child:nth-child(odd) {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (min-width: 1024px) {
+		.hub {
+			gap: 20px;
+			margin-bottom: 20px;
+		}
+	}
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: 14px;
+		min-width: 0;
+	}
+	.group > :global(.card) {
+		margin: 0;
+	}
+	.gh {
+		margin: 4px 0 0;
+		font-size: var(--text-xs);
+		font-family: var(--sans);
+		font-variation-settings: normal;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--muted);
+		font-weight: 600;
+	}
+	.card h2 {
+		margin-top: 0;
+	}
+	button {
+		min-height: 44px;
 	}
 	.tile {
 		display: flex;
@@ -234,7 +284,7 @@
 		min-width: 0;
 	}
 	.switch .muted {
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	/* A plain checkbox drawn as a switch. */
 	input[role='switch'] {
@@ -243,7 +293,7 @@
 		width: 52px;
 		height: 32px;
 		margin: 0;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		background: var(--line-strong);
 		position: relative;
 		cursor: pointer;
@@ -256,7 +306,7 @@
 		left: 3px;
 		width: 26px;
 		height: 26px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--card);
 		box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
 		transition: transform 0.15s;
@@ -296,9 +346,9 @@
 		flex: 1;
 		min-width: 0;
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		padding: 11px 14px;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -323,7 +373,7 @@
 		background: var(--card);
 		color: inherit;
 		border: 1.5px solid var(--line);
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		padding: 10px 14px;
 		font-weight: 400;
 	}
@@ -339,13 +389,10 @@
 		font-weight: 600;
 	}
 	.result .muted {
-		font-size: 0.85rem;
-	}
-	.place button {
-		padding: 8px 14px;
+		font-size: var(--text-sm);
 	}
 	.credit {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		margin: 12px 0 0;
 	}
 	.logout {

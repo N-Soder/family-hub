@@ -18,6 +18,12 @@
 		evening: ['now', 'today', 'weather', 'todo', 'lists', 'week']
 	};
 	const sections = $derived(ORDER[h.phase]);
+	// From tablet width two columns: the day (now, today, weather) beside the things to do (to do,
+	// lists and notes, the week). Phones read the left column, then the right.
+	const DAY: Section[] = ['now', 'today', 'weather'];
+	const left = $derived(sections.filter((s) => DAY.includes(s)));
+	const right = $derived(sections.filter((s) => !DAY.includes(s)));
+	const hasRight = $derived(h.due.length > 0 || h.lists.length > 0 || h.notes.length > 0 || h.calendar.connected);
 	// First child marigold, then teal, plum, sky, tomato (as on Routines).
 	const KID_TONES = [2, 1, 3, 4, 0];
 
@@ -44,11 +50,25 @@
 	const hasNow = $derived(kidsShown.length > 0 || h.baby !== null);
 </script>
 
-<div class="eyebrow">{h.dateLabel}</div>
-<h1>{h.greeting}</h1>
-{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
+<!-- Nothing for the right column (no to-dos, lists, notes or calendar): one reading column. -->
+<div class:narrow={!hasRight}>
+	<div class="eyebrow">{h.dateLabel}</div>
+	<h1>{h.greeting}</h1>
+	{#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
 
-{#each sections as s (s)}
+	<div class="home" class:cols-2={hasRight}>
+		<div class="col">
+			{#each left as s (s)}{@render card(s)}{/each}
+		</div>
+		{#if hasRight}
+			<div class="col">
+				{#each right as s (s)}{@render card(s)}{/each}
+			</div>
+		{/if}
+	</div>
+</div>
+
+{#snippet card(s: Section)}
 	{#if s === 'weather' && h.weather}
 		{@const w = h.weather}
 		<section class="card weather tone-4" aria-label="Weather">
@@ -204,9 +224,9 @@
 						<form method="POST" action="?/item" use:enhance={keep()}>
 							<input type="hidden" name="itemId" value={i.id} />
 							<button class="item" aria-pressed={i.done}>
-								<span class="box">{#if i.done}<Glyph name="check" size={16} />{/if}</span>
+								<span class="tick-mark"><Glyph name="check" size={16} /></span>
 								<span class="ttl">{i.title}</span>
-								{#if i.due}<span class="due" class:late={i.late}>{i.due}</span>{/if}
+								{#if i.due}<span class="due-label" class:late={i.late}>{i.due}</span>{/if}
 							</button>
 						</form>
 					</li>
@@ -259,49 +279,70 @@
 			</a>
 		</section>
 	{/if}
-{/each}
+{/snippet}
 
 <style>
 	h1 {
 		margin-bottom: 0.8rem;
 	}
+	/* Each column is a stack of cards; .cols-2 puts the two side by side from tablet width. */
+	.col {
+		display: grid;
+		gap: 14px;
+		align-content: start;
+	}
+	.col > .card {
+		margin: 0;
+	}
+	@media (min-width: 1024px) {
+		.col {
+			gap: 20px;
+		}
+	}
 	.head {
 		display: flex;
 		justify-content: space-between;
-		align-items: baseline;
+		align-items: center;
 		gap: 10px;
-		margin-bottom: 8px;
+		margin-bottom: 4px;
 	}
 	.head h2 {
 		margin: 0;
-		font-size: 1.2rem;
 	}
+	/* Card links: accent text, no box. A 44 px tap area that does not make the card taller. */
 	.head a,
 	.more,
 	.more-row a {
-		font-weight: 500;
-		font-size: 0.95rem;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 600;
+		font-size: var(--text-sm);
 		text-decoration: none;
 	}
-	.more {
-		display: inline-block;
-		margin-top: 8px;
+	.head a {
+		margin: -8px -10px -8px 0;
+		padding: 0 10px;
+	}
+	.more,
+	.more-row {
+		margin: 0 0 -10px;
 	}
 	.more-row {
 		display: flex;
-		gap: 16px;
-		margin: 8px 0 0;
+		gap: 20px;
 	}
 	.small {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
-	ul {
+	ul,
+	ol {
 		list-style: none;
 		margin: 0;
 		padding: 0;
 	}
 
-	/* Weather: now on the left, the wall's four blocks (ADR-36) on the right or below. */
+	/* Weather: now, then the wall's four blocks (ADR-36). */
 	.weather {
 		background: var(--tone-soft);
 		color: var(--tone-ink);
@@ -317,20 +358,17 @@
 	}
 	.temp {
 		font-family: var(--serif);
-		font-size: 2.2rem;
+		font-size: var(--text-xl);
 		font-weight: 650;
 		line-height: 1;
 	}
 	.wline {
-		font-size: 0.92rem;
+		font-size: var(--text-sm);
 	}
 	.blocks {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
 		gap: 6px;
-		list-style: none;
-		margin: 0;
-		padding: 0;
 		text-align: center;
 		font-variant-numeric: tabular-nums;
 	}
@@ -339,16 +377,16 @@
 		justify-items: center;
 		gap: 2px;
 		padding: 6px 0;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		background: var(--card);
 		color: var(--ink);
 	}
 	.bname {
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		color: var(--muted);
 	}
 	.chip-s {
-		font-size: 0.72rem;
+		font-size: var(--text-xs);
 		color: var(--sky-ink);
 	}
 
@@ -400,7 +438,7 @@
 	}
 	.ring.solo {
 		background: var(--tone-soft);
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 	}
 	.txt {
 		display: grid;
@@ -413,15 +451,16 @@
 		white-space: nowrap;
 	}
 	.sub {
-		font-size: 0.88rem;
+		font-size: var(--text-sm);
 		color: var(--muted);
 	}
 	.act {
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
+		box-sizing: border-box;
+		min-height: 44px;
 		padding: 8px 14px;
-		min-height: 40px;
 		background: var(--tone);
 		border-color: var(--tone);
 		color: var(--card);
@@ -444,48 +483,42 @@
 	}
 	.tm {
 		color: var(--muted);
-		font-size: 0.92rem;
+		font-size: var(--text-sm);
 	}
 	.sub-h {
 		margin: 12px 0 6px;
-		font-size: 0.8rem;
+		font-size: var(--text-xs);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		color: var(--muted);
 	}
 
-	/* To do: the whole row is the button, as on Lists. */
-	.todo {
-		display: grid;
-		gap: 2px;
+	/* To do: the whole row is the button, as on Lists; hairlines between rows. */
+	.todo li + li,
+	.links li + li {
+		border-top: 1px solid var(--line);
+	}
+	.todo form {
+		margin: 0;
 	}
 	.item {
 		width: 100%;
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 8px 2px;
-		min-height: 44px;
+		gap: 8px;
+		min-height: 48px;
+		padding: 2px 0;
 		background: none;
 		border: 0;
-		border-radius: 10px;
+		border-radius: 0;
 		color: var(--ink);
 		font-weight: 500;
 		text-align: left;
+		-webkit-tap-highlight-color: transparent;
 	}
-	.box {
-		flex: none;
-		width: 24px;
-		height: 24px;
-		border-radius: 8px;
-		border: 2px solid var(--line-strong);
-		display: grid;
-		place-items: center;
-	}
-	.item[aria-pressed='true'] .box {
-		background: var(--teal);
-		border-color: var(--teal);
-		color: var(--card);
+	/* The circle lines up with the card's text edge; its tap area spills into the padding. */
+	.item .tick-mark {
+		margin-left: -7px;
 	}
 	.item[aria-pressed='true'] .ttl {
 		text-decoration: line-through;
@@ -495,29 +528,13 @@
 		flex: 1;
 		min-width: 0;
 	}
-	.due {
-		font-size: 0.8rem;
-		padding: 2px 9px;
-		border-radius: 999px;
-		background: var(--sun-soft);
-		color: var(--sun-ink);
-		white-space: nowrap;
-	}
-	.due.late {
-		background: var(--tomato-soft);
-		color: var(--tomato-ink);
-	}
 
 	/* Lists and notes: one line each. */
-	.links {
-		display: grid;
-		gap: 2px;
-	}
 	.links a {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-height: 44px;
+		min-height: 48px;
 		color: var(--ink);
 		text-decoration: none;
 	}
@@ -525,7 +542,7 @@
 		flex: none;
 		width: 34px;
 		height: 34px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		display: grid;
 		place-items: center;
 		background: var(--tone-soft);
@@ -537,7 +554,7 @@
 		flex: 1;
 	}
 	.links .muted {
-		font-size: 0.88rem;
+		font-size: var(--text-sm);
 		white-space: nowrap;
 	}
 
@@ -554,7 +571,7 @@
 		display: grid;
 		gap: 2px;
 		padding: 7px 0 6px;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		background: var(--bg);
 		font-variant-numeric: tabular-nums;
 	}
@@ -566,7 +583,7 @@
 		opacity: 0.45;
 	}
 	.wd {
-		font-size: 0.75rem;
+		font-size: var(--text-xs);
 		opacity: 0.75;
 	}
 	.dots {
@@ -578,7 +595,7 @@
 	.dots i {
 		width: 5px;
 		height: 5px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--teal);
 	}
 	.day.today .dots i {

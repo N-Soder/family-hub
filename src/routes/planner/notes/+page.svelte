@@ -14,6 +14,7 @@
 	});
 </script>
 
+<div class="narrow">
 <div class="head">
 	<h1>Notes</h1>
 	<form method="POST" action="?/create">
@@ -40,6 +41,7 @@
 {:else}
 	<p class="muted">No notes yet. Notes are shared with everyone who uses the Planner.</p>
 {/if}
+</div>
 
 <style>
 	.head {
@@ -111,7 +113,7 @@
 		opacity: 0.8;
 	}
 	.when {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.go {
 		display: grid;

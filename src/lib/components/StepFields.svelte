@@ -98,7 +98,7 @@
 	<p class="muted hint">{summary}</p>
 </fieldset>
 {/if}
-<label class="field"><input type="checkbox" name="active" checked={step?.active ?? true} /> Active</label>
+<label class="field check"><input type="checkbox" name="active" checked={step?.active ?? true} /> Active</label>
 
 <style>
 	fieldset {
@@ -127,9 +127,9 @@
 	.after select {
 		font: inherit;
 		font-weight: 400;
-		font-size: 17px;
+		font-size: var(--text-md);
 		padding: 11px 14px;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -143,6 +143,22 @@
 	}
 	.hint {
 		margin: 6px 0 0;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
+	}
+	.choices :global(.choice) {
+		min-height: 44px;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		margin: 0;
+	}
+	.check input {
+		width: 22px;
+		height: 22px;
+		margin: 0;
+		accent-color: var(--accent);
 	}
 </style>

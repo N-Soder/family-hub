@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { invalidateAll } from '$app/navigation';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { page } from '$app/state';
 	import { onMount } from 'svelte';
-	import { SvelteSet } from 'svelte/reactivity';
+	import { MediaQuery, SvelteSet } from 'svelte/reactivity';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import { keep } from '$lib/enhance';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import ListFields from '$lib/components/ListFields.svelte';
+	import Item from '../../routes/planner/lists/item/[itemId]/Item.svelte';
 	import { byShop, readShopPick, saveShopPick } from '$lib/shop-filter';
 	import type { ActionData, PageData } from '../../routes/planner/lists/$types';
 	// Shared by the Lists and Tasks tabs (ADR-40, ADR-44); `data.side` says which. Each tab opens
@@ -57,6 +59,19 @@
 			shopPick = list ? readShopPick(globalThis.localStorage, list.id, shops.map((s) => s.id)) : null;
 		}
 	});
+
+	// From tablet width (design.md) a tapped item opens beside the list (`&item=<id>`), so editing
+	// it never leaves the list. Phones, new tabs and no-JS still open the item's own page.
+	const tablet = new MediaQuery('min-width: 641px', false);
+	const picked = $derived(data.item?.item.id ?? null);
+	function openBeside(e: MouseEvent, itemId: number) {
+		if (!tablet.current || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+		e.preventDefault();
+		const url = new URL(page.url);
+		url.searchParams.set('item', String(itemId));
+		url.searchParams.delete('done');
+		goto(url, { noScroll: true, keepFocus: true });
+	}
 
 	// Show a tick straight away; the server reply then moves the row.
 	const flipping = new SvelteSet<number>();
@@ -117,7 +132,7 @@
 		{item.title}
 		{#if item.meta || item.nowSince || from}
 			<span class="meta">
-				{#if item.meta}<span class="due {item.meta.state}">{item.meta.label}</span>{:else if item.nowSince}<span class="due now">Now</span>{/if}
+				{#if item.meta}<span class="due-label" class:late={item.meta.state === 'overdue'} class:later={item.meta.state === 'later'}>{item.meta.label}</span>{:else if item.nowSince}<span class="due-label late">Now</span>{/if}
 				{#if item.meta?.repeat}<span class="muted"><Glyph name="refresh" size={14} /> {item.meta.repeat}</span>{/if}
 				{#if from}<span class="muted">{from}</span>{/if}
 			</span>
@@ -125,7 +140,6 @@
 		{#if item.notes}
 			<span class="notes muted"><Glyph name={/(https?:\/\/|www\.)/i.test(item.notes) ? 'link' : 'note'} size={14} /> <span>{item.notes.split('\n')[0]}</span></span>
 		{/if}
-		{#if item.meta?.progress != null}<span class="bar {item.meta.state}" style="--p:{item.meta.progress}"></span>{/if}
 	</span>
 {/snippet}
 
@@ -146,23 +160,21 @@
 				<input type="hidden" name="listId" value={listId} />
 				<input type="hidden" name="itemId" value={item.id} />
 				<input type="hidden" name="done" value={ticked ? '0' : '1'} />
-				<button class="check" aria-pressed={ticked} aria-label={ticked ? `Put ${item.title} back on the list` : `Mark ${item.title} done`}>
-					<span class="box">{#if on}<Glyph name="check" size={16} />{/if}</span>
-				</button>
+				<button class="tick-mark" aria-pressed={on} aria-label={ticked ? `Put ${item.title} back on the list` : `Mark ${item.title} done`}><Glyph name="check" size={16} /></button>
 			</form>
-			<a class="item open" href={`/planner/lists/item/${item.id}`}>{@render details(item, from)}{@render shopTag(item)}</a>
+			<a class="item open" href={`/planner/lists/item/${item.id}`} aria-current={picked === item.id ? 'true' : undefined} onclick={(e) => openBeside(e, item.id)}>{@render details(item, from)}{@render shopTag(item)}</a>
 		{:else}
 			<form method="POST" action={act('toggle')} use:enhance={tick(item.id)}>
 				<input type="hidden" name="listId" value={listId} />
 				<input type="hidden" name="itemId" value={item.id} />
 				<input type="hidden" name="done" value={ticked ? '0' : '1'} />
-				<button class="item" aria-pressed={ticked}>
-					<span class="box">{#if on}<Glyph name="check" size={16} />{/if}</span>
+				<button class="item" aria-pressed={on}>
+					<span class="tick-mark"><Glyph name="check" size={16} /></span>
 					{@render details(item, from)}
 					{@render shopTag(item)}
 				</button>
 			</form>
-			<a class="more" href={`/planner/lists/item/${item.id}`} aria-label={`Details for ${item.title}`}><Glyph name="more" size={20} /></a>
+			<a class="more" href={`/planner/lists/item/${item.id}`} aria-label={`Details for ${item.title}`} aria-current={picked === item.id ? 'true' : undefined} onclick={(e) => openBeside(e, item.id)}><Glyph name="more" size={20} /></a>
 		{/if}
 	</li>
 {/snippet}
@@ -211,228 +223,238 @@
 {/snippet}
 
 {#if list && data.detail}
-	<div class="head">
-		<!-- The title switches lists (ADR-44); with one list it still holds New list. -->
-		<h1>
-			<button class="title-switch" onclick={() => ((switcher = !switcher), (menu = false))} aria-expanded={switcher}
-				>{list.name}<span class="caret" class:open={switcher}><Glyph name="back" size={18} /></span></button
-			>
-		</h1>
-		{#if editing}
-			<button class="small" onclick={() => (editing = false)}>Done</button>
-		{:else}
-			<button class="plain" onclick={() => ((menu = !menu), (switcher = false))} aria-expanded={menu} aria-label="List options"><Glyph name="more" size={26} /></button>
-		{/if}
-	</div>
-
-	{#if switcher}
-		{@render lists()}
-	{/if}
-
-	{#if menu}
-		<div class="card menu">
-			<div class="row">
-				{#if data.detail.all.length}
-					<button class="ghost" onclick={() => ((editing = true), (menu = false))}>Edit items</button>
-				{/if}
-				{#if data.detail.done.length}
-					<form method="POST" action={act('clearDone')} use:enhance={keep()}>
-						<input type="hidden" name="listId" value={list.id} />
-						<button class="ghost">Clear {data.detail.done.length} ticked</button>
-					</form>
+	<div class="split lists" class:picked={data.item}>
+		<section class="list-col" aria-label={list.name}>
+			<div class="head">
+				<!-- The title switches lists (ADR-44); with one list it still holds New list. -->
+				<h1>
+					<button class="title-switch" onclick={() => ((switcher = !switcher), (menu = false))} aria-expanded={switcher}
+						>{list.name}<span class="caret" class:open={switcher}><Glyph name="back" size={18} /></span></button
+					>
+				</h1>
+				{#if editing}
+					<button class="small" onclick={() => (editing = false)}>Done</button>
+				{:else}
+					<button class="plain" onclick={() => ((menu = !menu), (switcher = false))} aria-expanded={menu} aria-label="List options"><Glyph name="more" size={26} /></button>
 				{/if}
 			</div>
-			{#if data.suggestions.length}
-				<details class="sub">
-					<summary>Add a repeating house job</summary>
-					<p class="muted small">Each one comes with a repeat; check its date after adding.</p>
+
+			{#if switcher}
+				{@render lists()}
+			{/if}
+
+			{#if menu}
+				<div class="card menu">
 					<div class="row">
-						{#each data.suggestions as sug (sug.key)}
-							<form method="POST" action={act('suggest')}>
-								<input type="hidden" name="listId" value={list.id} />
-								<input type="hidden" name="key" value={sug.key} />
-								<button class="ghost"><Glyph name="plus" size={16} /> {sug.title}</button>
-							</form>
-						{/each}
-					</div>
-				</details>
-			{/if}
-			{#if data.side === 'lists'}
-				<details class="sub" open={Boolean(form?.shopErrors || form?.shopAdded)}>
-					<summary>Shops</summary>
-					<p class="muted small">Tie items to a shop on their page, then pick a shop above the list to hide what's bought elsewhere.</p>
-					{#if shops.length}
-						<ul class="shops">
-							{#each shops as shop (shop.id)}
-								<li class="tone-{shop.tone}">
-									<span class="dot"></span><span class="name">{shop.name}</span>
-									<form method="POST" action={act('removeShop')} use:enhance={keep()}>
-										<input type="hidden" name="listId" value={list.id} />
-										<input type="hidden" name="shopId" value={shop.id} />
-										<button class="link danger" aria-label={`Remove ${shop.name}`}>Remove</button>
-									</form>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-					{#if shops.length < 4}
-						<form class="row add-shop" method="POST" action={act('addShop')} use:enhance={keep(['name'])}>
-							<input type="hidden" name="listId" value={list.id} />
-							<input name="name" placeholder="Add a shop" aria-label="New shop" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" required />
-							<button>Add</button>
-						</form>
-					{/if}
-					{#if form?.shopErrors?.name}<p class="error">{form.shopErrors.name}</p>{/if}
-				</details>
-			{/if}
-			<details class="sub" open={Boolean(form?.listErrors && !form.listErrors.confirm)}>
-				<summary>Rename or change icon</summary>
-				<form method="POST" action={act('save')} use:enhance={keep()}>
-					<input type="hidden" name="listId" value={list.id} />
-					<ListFields values={list} errors={form?.listErrors ?? {}} />
-					<button>Save</button>
-				</form>
-			</details>
-			<details class="sub" open={Boolean(form?.listErrors?.confirm)}>
-				<summary>Delete list</summary>
-				<form method="POST" action={act('deleteList')}>
-					<input type="hidden" name="listId" value={list.id} />
-					<label class="row"><input type="checkbox" name="confirm" /> Delete “{list.name}” and everything on it</label>
-					{#if form?.listErrors?.confirm}<p class="error">{form.listErrors.confirm}</p>{/if}
-					<button class="ghost danger">Delete list</button>
-				</form>
-			</details>
-		</div>
-	{/if}
-
-	{@render notices()}
-	<!-- The shop switch (ADR-41): plain words like the Lists · Tasks · Notes · Gifts switch. -->
-	{#if shops.length && !editing}
-		<div class="shop-switch" role="group" aria-label="Shopping at">
-			<button aria-pressed={atShop === null} class:on={atShop === null} onclick={() => pickShop(null)}>All</button>
-			{#each shops as shop (shop.id)}
-				<button aria-pressed={atShop === shop.id} class:on={atShop === shop.id} class="tone-{shop.tone}" onclick={() => pickShop(shop.id)}><span class="dot"></span>{shop.name}</button>
-			{/each}
-		</div>
-	{/if}
-	{#if canPlan && !data.detail.all.length && !data.detail.done.length}<p class="muted small">Tap the circle to tick an item. Tap the item to add notes, a due date or a repeat, like “Service the car every 12 months”.</p>{/if}
-
-	<ul class="items card">
-		<!-- Adding is the first row of the list (ADR-44). Enter adds and keeps the keyboard up. -->
-		{#if !editing}
-			<li class="add-row">
-				<form class="add" method="POST" action={act('add')} use:enhance={add}>
-					<input type="hidden" name="listId" value={list.id} />
-					<button class="plain plus" aria-label="Add"><Glyph name="plus" size={24} /></button>
-					<input
-						bind:this={addInput}
-						name="title"
-						placeholder={canPlan ? 'Add a task' : 'Add an item'}
-						aria-label="New item"
-						maxlength="80"
-						autocomplete="off"
-						autocapitalize="sentences"
-						enterkeyhint="done"
-						required
-					/>
-				</form>
-			</li>
-		{/if}
-		{#each editing ? data.detail.all : peek ? data.detail.open : filtered.shown as item, i (item.id)}
-			{#if !editing}
-				{@render row(item, list.id)}
-			{:else}
-			<li>
-					<form method="POST" action={act('rename')} use:enhance={keep()} class="rename">
-						<input type="hidden" name="listId" value={list.id} />
-						<input type="hidden" name="itemId" value={item.id} />
-						<input name="title" value={item.title} aria-label={`Rename ${item.title}`} maxlength="80" required onchange={(e) => e.currentTarget.form?.requestSubmit()} />
-					</form>
-					<form method="POST" use:enhance={keep()} class="tools">
-						<input type="hidden" name="listId" value={list.id} />
-						<input type="hidden" name="itemId" value={item.id} />
-						{#if canPlan && !item.repeatEvery}
-							<button class="ghost now" class:on={item.nowSince} formaction={act('now')} name="now" value={item.nowSince ? '0' : '1'} aria-pressed={Boolean(item.nowSince)} aria-label={`${item.nowSince ? 'Unflag' : 'Flag'} ${item.title} Now`}>Now</button>
+						{#if data.detail.all.length}
+							<button class="ghost" onclick={() => ((editing = true), (menu = false))}>Edit items</button>
 						{/if}
-						<button class="ghost icon" formaction={act('up')} disabled={i === 0} aria-label={`Move ${item.title} up`}>↑</button>
-						<button class="ghost icon" formaction={act('down')} disabled={i === data.detail.all.length - 1} aria-label={`Move ${item.title} down`}>↓</button>
-						<button class="ghost icon danger" formaction={act('remove')} aria-label={`Delete ${item.title}`}>✕</button>
-					</form>
-			</li>
-			{/if}
-		{:else}
-			{#if filtered.hidden.length}<li class="empty muted">Nothing else for {shopById.get(atShop!)?.name}.</li>
-			{:else if data.detail.done.length || data.detail.later.length}<li class="empty muted">All done.</li>{/if}
-		{/each}
-	</ul>
-	{#if form?.errors?.title}<p class="error">{form.errors.title}</p>{/if}
-	{#if filtered.hidden.length && !editing}
-		<p class="hidden-line muted">
-			{filtered.hidden.length} {filtered.hidden.length === 1 ? 'item' : 'items'} for {hiddenFor} {peek ? 'shown' : 'hidden'}
-			<button class="link" onclick={() => (peek = !peek)}>{peek ? 'Hide' : 'Show'}</button>
-		</p>
-	{/if}
-
-	{#if data.detail.later.length && !editing}
-		<details class="fold">
-			<summary>Later <span class="n">{data.detail.later.length}</span></summary>
-			<ul class="items card">
-				{#each data.detail.later as item (item.id)}
-					<li>
-						<a class="item later" href={`/planner/lists/item/${item.id}`}>
-							<span class="title">
-								{item.title}
-								{#if item.meta}<span class="meta"><span class="due later">{item.meta.label}</span><span class="muted"><Glyph name="refresh" size={14} /> {item.meta.repeat}</span></span>{/if}
-								{#if item.meta?.progress != null}<span class="bar later" style="--p:{item.meta.progress}"></span>{/if}
-							</span>
-						</a>
-					</li>
-				{/each}
-			</ul>
-		</details>
-	{/if}
-
-	<!-- Tasks: due and Now items on the other to-do lists, only when there are any. -->
-	{#if data.coming.length && !editing}
-		<h2 class="label" id="h-coming">Due on other lists</h2>
-		<ul class="items card" aria-labelledby="h-coming">
-			{#each data.coming as item (item.id)}
-				{@render row(item, item.listId, item.listName)}
-			{/each}
-		</ul>
-	{/if}
-
-	{#if data.detail.done.length && !editing}
-		<details class="fold">
-			<summary>Ticked <span class="n">{data.detail.done.length}</span></summary>
-			<ul class="items card">
-				{#each data.detail.done as item (item.id)}
-					<li class="done" class:undoing={flipping.has(item.id)}>
-						<form method="POST" action={act('toggle')} use:enhance={tick(item.id)}>
+						{#if data.detail.done.length}
+							<form method="POST" action={act('clearDone')} use:enhance={keep()}>
+								<input type="hidden" name="listId" value={list.id} />
+								<button class="ghost">Clear {data.detail.done.length} ticked</button>
+							</form>
+						{/if}
+					</div>
+					{#if data.suggestions.length}
+						<details class="sub disclose">
+							<summary>Add a repeating house job</summary>
+							<p class="muted small">Each one comes with a repeat; check its date after adding.</p>
+							<div class="row">
+								{#each data.suggestions as sug (sug.key)}
+									<form method="POST" action={act('suggest')}>
+										<input type="hidden" name="listId" value={list.id} />
+										<input type="hidden" name="key" value={sug.key} />
+										<button class="ghost"><Glyph name="plus" size={16} /> {sug.title}</button>
+									</form>
+								{/each}
+							</div>
+						</details>
+					{/if}
+					{#if data.side === 'lists'}
+						<details class="sub disclose" open={Boolean(form?.shopErrors || form?.shopAdded)}>
+							<summary>Shops</summary>
+							<p class="muted small">Tie items to a shop on their page, then pick a shop above the list to hide what's bought elsewhere.</p>
+							{#if shops.length}
+								<ul class="shops">
+									{#each shops as shop (shop.id)}
+										<li class="tone-{shop.tone}">
+											<span class="dot"></span><span class="name">{shop.name}</span>
+											<form method="POST" action={act('removeShop')} use:enhance={keep()}>
+												<input type="hidden" name="listId" value={list.id} />
+												<input type="hidden" name="shopId" value={shop.id} />
+												<button class="link danger" aria-label={`Remove ${shop.name}`}>Remove</button>
+											</form>
+										</li>
+									{/each}
+								</ul>
+							{/if}
+							{#if shops.length < 4}
+								<form class="row add-shop" method="POST" action={act('addShop')} use:enhance={keep(['name'])}>
+									<input type="hidden" name="listId" value={list.id} />
+									<input name="name" placeholder="Add a shop" aria-label="New shop" maxlength="20" autocomplete="off" autocapitalize="words" enterkeyhint="done" required />
+									<button>Add</button>
+								</form>
+							{/if}
+							{#if form?.shopErrors?.name}<p class="error">{form.shopErrors.name}</p>{/if}
+						</details>
+					{/if}
+					<details class="sub disclose" open={Boolean(form?.listErrors && !form.listErrors.confirm)}>
+						<summary>Rename or change icon</summary>
+						<form method="POST" action={act('save')} use:enhance={keep()}>
 							<input type="hidden" name="listId" value={list.id} />
-							<input type="hidden" name="itemId" value={item.id} />
-							<input type="hidden" name="done" value="0" />
-							<button class="item" aria-pressed="true">
-								<span class="box">{#if !flipping.has(item.id)}<Glyph name="check" size={16} />{/if}</span>
-								<span class="title">{item.title}</span>
-							</button>
+							<ListFields values={list} errors={form?.listErrors ?? {}} />
+							<button>Save</button>
+						</form>
+					</details>
+					<details class="sub disclose danger" open={Boolean(form?.listErrors?.confirm)}>
+						<summary>Delete list</summary>
+						<form method="POST" action={act('deleteList')}>
+							<input type="hidden" name="listId" value={list.id} />
+							<label class="row"><input type="checkbox" name="confirm" /> Delete “{list.name}” and everything on it</label>
+							{#if form?.listErrors?.confirm}<p class="error">{form.listErrors.confirm}</p>{/if}
+							<button class="ghost danger">Delete list</button>
+						</form>
+					</details>
+				</div>
+			{/if}
+
+			{@render notices()}
+			<!-- The shop switch (ADR-41): plain words like the Lists · Tasks · Notes · Gifts switch. -->
+			{#if shops.length && !editing}
+				<div class="shop-switch" role="group" aria-label="Shopping at">
+					<button aria-pressed={atShop === null} class:on={atShop === null} onclick={() => pickShop(null)}>All</button>
+					{#each shops as shop (shop.id)}
+						<button aria-pressed={atShop === shop.id} class:on={atShop === shop.id} class="tone-{shop.tone}" onclick={() => pickShop(shop.id)}><span class="dot"></span>{shop.name}</button>
+					{/each}
+				</div>
+			{/if}
+			{#if canPlan && !data.detail.all.length && !data.detail.done.length}<p class="muted small">Tap the circle to tick an item. Tap the item to add notes, a due date or a repeat, like “Service the car every 12 months”.</p>{/if}
+
+			<ul class="items card">
+				<!-- Adding is the first row of the list (ADR-44). Enter adds and keeps the keyboard up. -->
+				{#if !editing}
+					<li class="add-row">
+						<form class="add" method="POST" action={act('add')} use:enhance={add}>
+							<input type="hidden" name="listId" value={list.id} />
+							<button class="plain plus" aria-label="Add"><Glyph name="plus" size={24} /></button>
+							<input
+								bind:this={addInput}
+								name="title"
+								placeholder={canPlan ? 'Add a task' : 'Add an item'}
+								aria-label="New item"
+								maxlength="80"
+								autocomplete="off"
+								autocapitalize="sentences"
+								enterkeyhint="done"
+								required
+							/>
 						</form>
 					</li>
+				{/if}
+				{#each editing ? data.detail.all : peek ? data.detail.open : filtered.shown as item, i (item.id)}
+					{#if !editing}
+						{@render row(item, list.id)}
+					{:else}
+					<li>
+							<form method="POST" action={act('rename')} use:enhance={keep()} class="rename">
+								<input type="hidden" name="listId" value={list.id} />
+								<input type="hidden" name="itemId" value={item.id} />
+								<input name="title" value={item.title} aria-label={`Rename ${item.title}`} maxlength="80" required onchange={(e) => e.currentTarget.form?.requestSubmit()} />
+							</form>
+							<form method="POST" use:enhance={keep()} class="tools">
+								<input type="hidden" name="listId" value={list.id} />
+								<input type="hidden" name="itemId" value={item.id} />
+								{#if canPlan && !item.repeatEvery}
+									<button class="ghost now" class:on={item.nowSince} formaction={act('now')} name="now" value={item.nowSince ? '0' : '1'} aria-pressed={Boolean(item.nowSince)} aria-label={`${item.nowSince ? 'Unflag' : 'Flag'} ${item.title} Now`}>Now</button>
+								{/if}
+								<button class="ghost icon" formaction={act('up')} disabled={i === 0} aria-label={`Move ${item.title} up`}>↑</button>
+								<button class="ghost icon" formaction={act('down')} disabled={i === data.detail.all.length - 1} aria-label={`Move ${item.title} down`}>↓</button>
+								<button class="ghost icon danger" formaction={act('remove')} aria-label={`Delete ${item.title}`}>✕</button>
+							</form>
+					</li>
+					{/if}
+				{:else}
+					{#if filtered.hidden.length}<li class="empty muted">Nothing else for {shopById.get(atShop!)?.name}.</li>
+					{:else if data.detail.done.length || data.detail.later.length}<li class="empty muted">All done.</li>{/if}
 				{/each}
 			</ul>
-			<form method="POST" action={act('clearDone')} use:enhance={keep()}>
-				<input type="hidden" name="listId" value={list.id} />
-				<button class="link clear">Clear ticked</button>
-			</form>
-		</details>
-	{/if}
+			{#if form?.errors?.title}<p class="error">{form.errors.title}</p>{/if}
+			{#if filtered.hidden.length && !editing}
+				<p class="hidden-line muted">
+					{filtered.hidden.length} {filtered.hidden.length === 1 ? 'item' : 'items'} for {hiddenFor} {peek ? 'shown' : 'hidden'}
+					<button class="link" onclick={() => (peek = !peek)}>{peek ? 'Hide' : 'Show'}</button>
+				</p>
+			{/if}
+
+			{#if data.detail.later.length && !editing}
+				<details class="fold">
+					<summary>Later <span class="n">{data.detail.later.length}</span></summary>
+					<ul class="items card">
+						{#each data.detail.later as item (item.id)}
+							<li>
+								<a class="item later" href={`/planner/lists/item/${item.id}`} aria-current={picked === item.id ? 'true' : undefined} onclick={(e) => openBeside(e, item.id)}>
+									<span class="title">
+										{item.title}
+										{#if item.meta}<span class="meta"><span class="due-label later">{item.meta.label}</span><span class="muted"><Glyph name="refresh" size={14} /> {item.meta.repeat}</span></span>{/if}
+									</span>
+								</a>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+
+			<!-- Tasks: due and Now items on the other to-do lists, only when there are any. -->
+			{#if data.coming.length && !editing}
+				<h2 class="label" id="h-coming">Due on other lists</h2>
+				<ul class="items card" aria-labelledby="h-coming">
+					{#each data.coming as item (item.id)}
+						{@render row(item, item.listId, item.listName)}
+					{/each}
+				</ul>
+			{/if}
+
+			{#if data.detail.done.length && !editing}
+				<details class="fold">
+					<summary>Ticked <span class="n">{data.detail.done.length}</span></summary>
+					<ul class="items card">
+						{#each data.detail.done as item (item.id)}
+							<li class="done" class:undoing={flipping.has(item.id)}>
+								<form method="POST" action={act('toggle')} use:enhance={tick(item.id)}>
+									<input type="hidden" name="listId" value={list.id} />
+									<input type="hidden" name="itemId" value={item.id} />
+									<input type="hidden" name="done" value="0" />
+									<button class="item" aria-pressed={!flipping.has(item.id)}>
+										<span class="tick-mark"><Glyph name="check" size={16} /></span>
+										<span class="title">{item.title}</span>
+									</button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+					<form method="POST" action={act('clearDone')} use:enhance={keep()}>
+						<input type="hidden" name="listId" value={list.id} />
+						<button class="link clear">Clear ticked</button>
+					</form>
+				</details>
+			{/if}
+		</section>
+		<!-- The tapped item, beside the list from tablet width; on a phone it replaces the list. -->
+		<aside class="item-col" aria-label="Item">
+			{#if data.item}
+				<Item data={data.item} embedded />
+			{:else}
+				<p class="pick muted">{canPlan ? 'Tap a task to see its notes, due date and repeat here.' : 'Tap ⋯ on an item to see its notes and shop here.'}</p>
+			{/if}
+		</aside>
+	</div>
 {:else}
 	<!-- No lists on this tab yet. -->
 	<div class="head"><h1>{sideName}</h1></div>
 	{@render notices()}
 	{@render newList()}
 {/if}
-
 
 <style>
 	/* ADR-39 / docs/design.md: plain icons and text, colour on icons only, cards are the only
@@ -459,7 +481,7 @@
 		place-items: center;
 		background: none;
 		border: none;
-		border-radius: 12px;
+		border-radius: var(--radius-sm);
 		color: var(--muted);
 		-webkit-tap-highlight-color: transparent;
 	}
@@ -473,7 +495,7 @@
 	.label {
 		font-family: var(--sans);
 		font-variation-settings: normal;
-		font-size: 0.78rem;
+		font-size: var(--text-xs);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -500,7 +522,7 @@
 		color: var(--ink);
 		text-decoration: none;
 		font-weight: 500;
-		font-size: 1.08rem;
+		font-size: var(--text-md);
 		--glyph-bg: var(--tone);
 		--glyph-bg-opacity: 0.35;
 	}
@@ -557,7 +579,7 @@
 	}
 	.index .first {
 		display: block;
-		font-size: 0.82rem;
+		font-size: var(--text-xs);
 		font-weight: 500;
 	}
 	.index .new-list {
@@ -581,29 +603,26 @@
 	.menu .row form {
 		margin: 0;
 	}
+	/* ⋯'s sections: disclosure rows (theme.css) with a hairline between. */
 	.sub {
 		border-top: 1px solid var(--line);
 		margin-top: 12px;
-		padding-top: 10px;
-	}
-	.sub summary {
-		cursor: pointer;
-		font-weight: 600;
-		padding: 4px 0;
+		padding-top: 4px;
 	}
 	.sub form {
 		margin-top: 10px;
 	}
 	.sub label.row {
+		min-height: 44px;
 		margin-bottom: 10px;
 	}
 	.new select {
 		padding: 10px 12px;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 	}
-	/* Add: the last row of the items card. 17px so iOS does not zoom on focus. */
+	/* Add: the first row of the items card. --text-md (17px) so iOS does not zoom on focus. */
 	.items li.add-row {
 		gap: 0;
 	}
@@ -618,7 +637,7 @@
 		flex: 1;
 		min-width: 0;
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		padding: 12px 0;
 		border: none;
 		background: none;
@@ -655,28 +674,16 @@
 		flex: 1;
 		min-width: 0;
 	}
-	/* To-do rows: a 44 px circle button, then the row opens the item. */
+	/* To-do rows: the tick (theme.css), then the row opens the item. */
 	.items li > form.tick {
 		flex: none;
 		margin-left: -7px;
 	}
-	.check {
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		display: grid;
-		place-items: center;
-		background: none;
-		border: none;
-		border-radius: 50%;
-		-webkit-tap-highlight-color: transparent;
-	}
-	.check:active .box {
-		background: var(--line);
-	}
 	a.item.open {
 		flex: 1;
 		min-width: 0;
+		width: auto;
+		margin-left: 0;
 		text-decoration: none;
 		gap: 0;
 	}
@@ -684,7 +691,7 @@
 		display: flex;
 		align-items: center;
 		gap: 5px;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		min-width: 0;
 	}
 	.notes > span {
@@ -695,42 +702,23 @@
 	.empty {
 		padding: 14px 0;
 	}
-	/* The whole row is the tap target. */
+	/* The whole row is the tap target; its tick's 44 px area overhangs the card padding a little. */
 	.item {
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		width: 100%;
+		gap: 8px;
+		width: calc(100% + 7px);
+		margin-left: -7px;
 		min-height: 56px;
 		padding: 8px 0;
 		background: none;
 		border: none;
 		color: var(--ink);
 		font-weight: 500;
-		font-size: 1.08rem;
+		font-size: var(--text-md);
 		text-align: left;
 		border-radius: 0;
 		-webkit-tap-highlight-color: transparent;
-	}
-	.box {
-		flex: none;
-		width: 30px;
-		height: 30px;
-		box-sizing: border-box;
-		border: 2.5px solid var(--ink);
-		border-radius: 50%;
-		display: grid;
-		place-items: center;
-		color: var(--on-accent);
-		transition: background 0.12s, border-color 0.12s;
-	}
-	li.done .box {
-		background: var(--accent);
-		border-color: var(--accent);
-	}
-	li.done.undoing .box {
-		background: transparent;
-		border-color: var(--ink);
 	}
 	li.done .title {
 		text-decoration: line-through;
@@ -747,7 +735,7 @@
 		flex: none;
 		width: 9px;
 		height: 9px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--tone);
 	}
 	.shop {
@@ -755,7 +743,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		font-weight: 500;
 		color: var(--muted);
 		white-space: nowrap;
@@ -778,6 +766,8 @@
 		border: none;
 		border-bottom: 2px solid transparent;
 		border-radius: 0;
+		min-width: 44px;
+		justify-content: center;
 		color: var(--muted);
 		font: inherit;
 		font-weight: 500;
@@ -796,7 +786,7 @@
 		justify-content: space-between;
 		gap: 10px;
 		margin: 6px 4px 0;
-		font-size: 0.92rem;
+		font-size: var(--text-sm);
 	}
 	.hidden-line .link {
 		color: var(--accent-ink);
@@ -827,9 +817,9 @@
 		flex: 1;
 		min-width: 0;
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		padding: 9px 12px;
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -846,10 +836,14 @@
 		margin-top: 14px;
 	}
 	.fold summary {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
 		cursor: pointer;
 		color: var(--muted);
 		font-weight: 600;
-		padding: 10px 4px;
+		padding: 0 4px;
 		list-style: none;
 		width: fit-content;
 	}
@@ -859,15 +853,11 @@
 	.fold[open] summary {
 		color: var(--ink);
 	}
-	.fold li.done .box {
-		background: var(--muted);
-		border-color: var(--muted);
-	}
 	.clear {
 		margin: 12px 4px 0;
 	}
 	.small {
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 	.inline {
 		display: inline;
@@ -890,28 +880,11 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 4px 12px;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		font-weight: 500;
 	}
 	.meta :global(.glyph) {
 		vertical-align: -2px;
-	}
-	.due {
-		font-weight: 700;
-		color: var(--teal-ink);
-	}
-	.due.soon,
-	.due.today {
-		color: var(--sun-ink);
-	}
-	.due.overdue {
-		color: var(--tomato-ink);
-	}
-	.due.later {
-		color: var(--muted);
-	}
-	.due.now {
-		color: var(--tomato-ink);
 	}
 	/* Edit mode: flag an item Now. */
 	.tools .now {
@@ -923,35 +896,28 @@
 		color: var(--card);
 		border-color: var(--tomato-ink);
 	}
-	/* How far through its interval a repeating item is: fills up and warms as it gets due. */
-	.bar {
-		display: block;
-		height: 5px;
-		border-radius: 999px;
-		margin-top: 4px;
-		background: linear-gradient(to right, var(--bar) calc(var(--p) * 100%), var(--line) 0);
-		--bar: var(--teal);
-	}
-	.bar.soon,
-	.bar.today {
-		--bar: var(--sun);
-	}
-	.bar.overdue {
-		--bar: var(--tomato);
-	}
 	.more {
 		flex: none;
 		width: 44px;
 		height: 44px;
 		display: grid;
 		place-items: center;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		color: var(--muted);
+	}
+	/* The item open beside the list (tablet). */
+	.more[aria-current] {
+		color: var(--accent-ink);
+	}
+	a.item[aria-current] .title {
+		font-weight: 700;
 	}
 	a.item.later {
 		text-decoration: none;
 		color: var(--ink);
-		padding-left: 44px;
+		width: 100%;
+		margin-left: 0;
+		padding-left: 45px;
 	}
 	.rename {
 		flex: 1;
@@ -961,9 +927,9 @@
 		width: 100%;
 		box-sizing: border-box;
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		padding: 8px 12px;
-		border-radius: 12px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -983,5 +949,28 @@
 	}
 	.danger {
 		color: var(--warn);
+	}
+	/* List and item (design.md "Widths and layout"): phones show one or the other, tablets both.
+	   The item column stays in view while the list scrolls. */
+	@media (max-width: 640px) {
+		.lists:not(.picked) > .item-col,
+		.lists.picked > .list-col {
+			display: none;
+		}
+	}
+	@media (min-width: 641px) {
+		.item-col {
+			position: sticky;
+			top: 0;
+			max-height: 100dvh;
+			overflow-y: auto;
+			box-sizing: border-box;
+			/* Room for card shadows and focus rings inside the scroller. */
+			padding: 8px 8px 16px;
+			margin: -8px -8px 0;
+		}
+	}
+	.pick {
+		margin: 12px 4px;
 	}
 </style>

@@ -36,7 +36,7 @@
 		line-height: 1.15;
 	}
 	.wd {
-		font-size: 0.72rem;
+		font-size: var(--text-xs);
 		font-weight: 700;
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -72,13 +72,14 @@
 		align-items: baseline;
 	}
 	.time {
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
-		color: var(--accent-ink);
+		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}
 	.title {
+		font-size: var(--text-md);
 		overflow-wrap: anywhere;
 	}
 	.past {
@@ -94,6 +95,6 @@
 		--glyph-bg-opacity: 0.45;
 	}
 	.free {
-		font-size: 0.9rem;
+		font-size: var(--text-sm);
 	}
 </style>

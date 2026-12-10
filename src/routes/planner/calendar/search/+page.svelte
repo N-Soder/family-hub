@@ -13,6 +13,7 @@
 	});
 </script>
 
+<div class="reading">
 <h1>Search</h1>
 
 <form method="GET" role="search" data-sveltekit-replacestate data-sveltekit-keepfocus>
@@ -60,8 +61,13 @@
 {/if}
 {#if s.connected && !short}<p class="muted small">Only what your calendars send: some send recent months only.</p>{/if}
 {#if s.error}<p class="muted">Some calendars did not load: {s.error}</p>{/if}
+</div>
 
 <style>
+	/* Left-aligned under the layout's back link, at reading width. */
+	.reading {
+		max-width: var(--read-max);
+	}
 	form {
 		display: flex;
 		gap: 8px;
@@ -71,9 +77,9 @@
 		flex: 1;
 		min-width: 0;
 		font: inherit;
-		font-size: 17px;
+		font-size: var(--text-md);
 		padding: 11px 14px;
-		border-radius: 14px;
+		border-radius: var(--radius-md);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -81,7 +87,7 @@
 	h2 {
 		margin: 18px 0 8px;
 		font-family: var(--sans);
-		font-size: 0.78rem;
+		font-size: var(--text-xs);
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
@@ -105,7 +111,7 @@
 		text-decoration: none;
 	}
 	.date {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		font-weight: 700;
 		color: var(--accent-ink);
 	}
@@ -116,7 +122,7 @@
 	}
 	.sub,
 	.small {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.who {
 		display: inline-grid;

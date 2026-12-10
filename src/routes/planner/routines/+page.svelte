@@ -78,7 +78,8 @@
 {#each data.board as b, mi (b.member.id)}
 	{@const p = progress(b)}
 	{#if b.member.id === current}
-	<section class="member" role="tabpanel">
+	<section class="member split" role="tabpanel">
+		<div class="side">
 		<div class="card who tone-{MEMBER_TONES[mi % 5]}">
 			<span class="avatar"><Glyph name={b.member.icon} size={32} /></span>
 			<div class="name">
@@ -104,13 +105,7 @@
 			{/if}
 		</div>
 
-		{#if b.member.kind === 'baby'}
-			{#if b.plan}
-				<PlanCard plan={b.plan} {form} />
-			{:else}
-				<p class="muted">No day plan yet. <a href={`/planner/members/${b.member.id}`}>Add one</a>.</p>
-			{/if}
-		{:else}
+		{#if b.member.kind !== 'baby'}
 		<form method="POST" action="?/override" use:enhance={keep()} class="setup today">
 			<input type="hidden" name="memberId" value={b.member.id} />
 			<span class="label">Today is</span>
@@ -132,7 +127,17 @@
 				<p class="muted changed">Set by the calendar (“{b.calendarDay.title}”).</p>
 			{/if}
 		</form>
+		{/if}
+		</div>
 
+		<div class="main">
+		{#if b.member.kind === 'baby'}
+			{#if b.plan}
+				<PlanCard plan={b.plan} {form} />
+			{:else}
+				<p class="muted">No day plan yet. <a href={`/planner/members/${b.member.id}`}>Add one</a>.</p>
+			{/if}
+		{:else}
 		{#each b.routines as r (r.occurrence.id)}
 			<div class="rhead">
 				<h3>{r.template.name}</h3>
@@ -154,8 +159,8 @@
 						<form method="POST" action="?/toggle" use:enhance={keep()}>
 							<input type="hidden" name="stepId" value={s.id} />
 							<input type="hidden" name="done" value={s.completedAt ? '0' : '1'} />
-							<button class="tick" aria-pressed={Boolean(s.completedAt)} aria-label={`${s.completedAt ? 'Untick' : 'Tick'} ${s.titleSnapshot}`} data-step={s.titleSnapshot}>
-								{#if s.completedAt}<Glyph name="check" size={18} />{/if}
+							<button class="tick-mark" aria-pressed={Boolean(s.completedAt)} aria-label={`${s.completedAt ? 'Untick' : 'Tick'} ${s.titleSnapshot}`} data-step={s.titleSnapshot}>
+								<Glyph name="check" size={16} />
 							</button>
 						</form>
 						<span class="chip tone-{si % 5}"><Glyph name={s.iconSnapshot} size={26} /></span>
@@ -172,6 +177,7 @@
 			<p class="muted">No routines today.</p>
 		{/each}
 		{/if}
+		</div>
 	</section>
 	{/if}
 {:else}
@@ -186,13 +192,13 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
-		min-height: 36px;
-		padding: 4px 12px 4px 8px;
-		border-radius: 999px;
+		min-height: 44px;
+		padding: 4px 14px 4px 10px;
+		border-radius: var(--radius-pill);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--muted);
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 	}
 	.rainbow.on {
 		color: var(--ink);
@@ -210,12 +216,14 @@
 		background: var(--rainbow);
 	}
 	/* Not on a tablet or a computer, so the kids never see it (ADR-52). */
-	@media (min-width: 700px) {
+	@media (min-width: 641px) {
 		.rainbow-form {
 			display: none;
 		}
 	}
 	.kidlink {
+		min-height: 44px;
+		box-sizing: border-box;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
@@ -227,10 +235,9 @@
 	}
 	.who-pick {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 8px;
-		overflow-x: auto;
 		margin: 0 0 16px;
-		padding-bottom: 2px;
 	}
 	.pick {
 		flex: none;
@@ -239,7 +246,7 @@
 		gap: 8px;
 		min-height: 48px;
 		padding: 6px 16px 6px 6px;
-		border-radius: 999px;
+		border-radius: var(--radius-pill);
 		border: 1.5px solid var(--line-strong);
 		background: var(--card);
 		color: var(--ink);
@@ -254,7 +261,7 @@
 	.mini {
 		width: 34px;
 		height: 34px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		display: grid;
 		place-items: center;
 		background: var(--tone);
@@ -263,7 +270,7 @@
 		--glyph-bg-opacity: 0.45;
 	}
 	.count {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		font-weight: 500;
 		opacity: 0.75;
 	}
@@ -277,7 +284,7 @@
 		flex: none;
 		width: 58px;
 		height: 58px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		display: grid;
 		place-items: center;
 		background: var(--tone);
@@ -291,12 +298,11 @@
 	}
 	.name h2 {
 		margin: 0 0 4px;
-		font-size: 1.6rem;
+		font-size: var(--text-lg);
 		line-height: 1.1;
 	}
 	.day {
 		--glyph-bg: var(--tone);
-		font-size: 0.85rem;
 	}
 	.ring {
 		position: relative;
@@ -322,7 +328,7 @@
 		display: grid;
 		place-items: center;
 		font-weight: 700;
-		font-size: 0.95rem;
+		font-size: var(--text-sm);
 	}
 	.today {
 		margin: 14px 4px 0;
@@ -330,12 +336,15 @@
 	.today .label {
 		display: block;
 		font-weight: 600;
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		color: var(--muted);
 		margin-bottom: 6px;
 	}
+	.today :global(.choice) {
+		min-height: 44px;
+	}
 	.changed {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		margin: 6px 0 0;
 	}
 	.rhead {
@@ -350,7 +359,7 @@
 		font-family: var(--serif);
 		font-variation-settings: 'SOFT' 100, 'WONK' 1;
 		font-weight: 650;
-		font-size: 1.45rem;
+		font-size: var(--text-lg);
 	}
 	.live {
 		margin-left: auto;
@@ -359,7 +368,7 @@
 	.dot {
 		width: 7px;
 		height: 7px;
-		border-radius: 50%;
+		border-radius: var(--radius-round);
 		background: var(--tone);
 	}
 	.steps {
@@ -379,22 +388,6 @@
 	.steps form {
 		margin: 0;
 	}
-	.tick {
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border-radius: 50%;
-		border: 2.5px solid var(--ink);
-		background: var(--card);
-		color: var(--on-accent);
-		display: grid;
-		place-items: center;
-		transition: background 0.15s, border-color 0.15s;
-	}
-	li.done .tick {
-		background: var(--accent);
-		border-color: var(--accent);
-	}
 	.title {
 		flex: 1;
 		min-width: 0;
@@ -402,7 +395,7 @@
 		flex-direction: column;
 	}
 	.t {
-		font-size: 1.08rem;
+		font-size: var(--text-md);
 		font-weight: 600;
 	}
 	li.done .t {
@@ -413,7 +406,23 @@
 		text-decoration-thickness: 2px;
 	}
 	.when {
-		font-size: 0.82rem;
+		font-size: var(--text-sm);
+	}
+	/* Tablet: who and today's type on the left, the routines beside them. */
+	.side > :global(.card) {
+		margin-bottom: 0;
+	}
+	@media (min-width: 641px) {
+		.member {
+			align-items: start;
+		}
+		.side {
+			position: sticky;
+			top: 12px;
+		}
+		.main > .rhead:first-child {
+			margin-top: 0;
+		}
 	}
 	.quiet {
 		padding: 14px 0;

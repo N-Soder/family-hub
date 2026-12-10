@@ -7,6 +7,7 @@
 	let { data, form }: PageProps = $props();
 </script>
 
+<div class="narrow">
 <h1>Members</h1>
 <div class="card">
 	{#each data.members as m (m.id)}
@@ -19,20 +20,22 @@
 </div>
 <p class="muted">With one child the wall shows that child’s routine directly. The first active child (by order) is the wall’s home page.</p>
 
-<details class="card" open={Boolean(form?.errors)}>
-	<summary><strong>Add member</strong></summary>
+<details class="card disclose" open={Boolean(form?.errors)}>
+	<summary>Add member</summary>
 	<form method="POST" action="?/add" use:enhance={keep(['name', 'shortLabel', 'id'])}>
 		<MemberFields errors={form?.errors ?? {}} />
 		<button>Add member</button>
 	</form>
 </details>
 {#if form?.added}<p role="status">Added {form.added}.</p>{/if}
+</div>
 
 <style>
 	.member {
 		display: flex;
 		align-items: center;
 		gap: 12px;
+		min-height: 44px;
 		padding: 10px 0;
 		color: inherit;
 		text-decoration: none;
@@ -41,8 +44,7 @@
 	.member:first-child {
 		border-top: none;
 	}
-	summary {
-		cursor: pointer;
-		margin-bottom: 10px;
+	button {
+		min-height: 44px;
 	}
 </style>

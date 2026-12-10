@@ -7,8 +7,8 @@
 
 <label class="field">Name <input name="name" value={t?.name ?? ''} required maxlength="60" /></label>
 {#if errors.name}<p class="error">{errors.name}</p>{/if}
-<div class="row">
-	<label class="field">Kind
+<div class="three">
+	<label class="field kind">Kind
 		<select name="kind">
 			{#each [['morning', 'Morning'], ['after_school', 'After school'], ['bedtime', 'Bedtime'], ['custom', 'Custom']] as [v, l] (v)}
 				<option value={v} selected={(t?.kind ?? 'morning') === v}>{l}</option>
@@ -22,29 +22,60 @@
 <p class="muted small">An end before the start runs past midnight and counts for the day it starts.</p>
 <fieldset class="days">
 	<legend>Days</legend>
-	{#each DAYS as d, i (d)}
-		<label><input type="checkbox" name="days" value={i} checked={(mask & (1 << i)) !== 0} /> {d}</label>
-	{/each}
+	<div class="choices">
+		{#each DAYS as d, i (d)}
+			<label class="choice"><input type="checkbox" name="days" value={i} checked={(mask & (1 << i)) !== 0} /> {d}</label>
+		{/each}
+	</div>
 </fieldset>
 {#if errors.days}<p class="error">{errors.days}</p>{/if}
-<label class="field"><input type="checkbox" name="active" checked={t?.active ?? true} /> Active</label>
+<label class="field check"><input type="checkbox" name="active" checked={t?.active ?? true} /> Active</label>
 
 <style>
+	.three {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 12px;
+	}
+	.kind {
+		grid-column: 1 / -1;
+	}
+	@media (min-width: 641px) {
+		.three {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.kind {
+			grid-column: auto;
+		}
+	}
 	.days {
 		border: none;
 		padding: 0;
 		margin: 0 0 12px;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 4px 14px;
+	}
+	.days .choice {
+		min-height: 44px;
 	}
 	legend {
 		font-weight: 600;
 		padding: 0;
-		margin-bottom: 4px;
+		margin-bottom: 6px;
 	}
 	.small {
-		font-size: 0.85rem;
+		font-size: var(--text-sm);
 		margin-top: -6px;
+	}
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		margin: 0;
+	}
+	.check input {
+		width: 22px;
+		height: 22px;
+		margin: 0;
+		accent-color: var(--accent);
 	}
 </style>
