@@ -318,6 +318,11 @@ Waiting on the owner:
 37. ✅ **Rainbow star (ADR-52), built 2026-12-09.** Migration 0012 (`occurrence.rainbow`). A phone
     switch on Routines makes a routine's "All done!" star a rainbow. `tests/unit/rainbow.test.ts`,
     `tests/e2e/rainbow.spec.ts`. Not yet: seen on the iPad. `tests/e2e/kid-view.spec.ts`. Not yet: seen on the iPad.
+38. ✅ **Tablet layout, phase 1 (ADR-53), built 2026-12-10.** Phone or tablet by width only; six
+    header links on tablets (Routines added), five tabs on phones; 44 px nav targets; one active
+    style; shell 1200 px with `.narrow`, `.cols-2`, `.split`; type and radius tokens; shared tick,
+    due and disclosure patterns; one due wording (`dueLabel`). `tests/e2e/nav.spec.ts`. Next: each
+    screen adopts them (`docs/design.md`).
 
 ## Stage 2
 

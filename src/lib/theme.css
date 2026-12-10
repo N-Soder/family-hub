@@ -1,6 +1,12 @@
 /* Planner theme: "Storybook". Warm paper, a soft serif for headings (Fraunces), a round sans
    for everything else (Outfit), and clear colour (tomato, marigold, teal, plum, sky).
-   Light only, whatever the device setting (ADR-42). */
+   Light only, whatever the device setting (ADR-42). Rules: docs/design.md.
+
+   Breakpoints (CSS cannot put variables in media queries, so use these exact values):
+     phone   @media (max-width: 640px)   bottom tab bar, five tabs, one column
+     tablet  @media (min-width: 641px)   header nav with six destinations, two columns
+     wide    @media (min-width: 1024px)  tablet landscape and computers: roomier gaps
+   Decided by width only, never by display-mode (ADR-53). */
 
 @font-face {
 	font-family: 'Fraunces';
@@ -56,6 +62,21 @@
 	--rainbow: conic-gradient(var(--tomato), var(--tangerine), var(--sun), var(--lime), var(--leaf), var(--teal), var(--aqua), var(--sky), var(--periwinkle), var(--plum), var(--berry), var(--rose), var(--tomato));
 	--serif: 'Fraunces', Georgia, 'Times New Roman', serif;
 	--sans: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+	/* Type scale. Body text stays 16px (1rem). */
+	--text-xs: 0.8rem; /* eyebrows, tab labels, tiny notes */
+	--text-sm: 0.875rem; /* meta under a row: due, counts, times, hints */
+	--text-md: 1.0625rem; /* row titles and inputs (17px: iOS does not zoom) */
+	--text-lg: 1.4rem; /* section heads (h2) */
+	--text-xl: 2.1rem; /* page titles (h1) */
+	/* Corners. */
+	--radius-sm: 10px; /* small controls inside a row */
+	--radius-md: 14px; /* inputs, icon chips, menus */
+	--radius-lg: 22px; /* cards */
+	--radius-pill: 999px; /* buttons, choices */
+	--radius-round: 50%; /* ticks, avatars, dots */
+	/* Content widths. The shell is wide; a reading page stays narrow (`.narrow`). */
+	--page-max: 1200px;
+	--read-max: 760px;
 	/* `only`: browsers must not darken the page themselves either. */
 	color-scheme: only light;
 }
@@ -83,13 +104,13 @@ h2,
 	letter-spacing: -0.01em;
 }
 h1 {
-	font-size: 2.1rem;
+	font-size: var(--text-xl);
 	line-height: 1.05;
 	margin: 0.2rem 0 1rem;
 	letter-spacing: -0.02em;
 }
 h2 {
-	font-size: 1.4rem;
+	font-size: var(--text-lg);
 	margin: 1.4rem 0 0.6rem;
 }
 h3 {
@@ -100,7 +121,7 @@ a {
 }
 .card {
 	background: var(--card);
-	border-radius: 22px;
+	border-radius: var(--radius-lg);
 	padding: 16px;
 	margin-bottom: 14px;
 	box-shadow: var(--shadow);
@@ -123,9 +144,9 @@ label.field > textarea {
 	margin-top: 6px;
 	font: inherit;
 	font-weight: 400;
-	font-size: 17px;
+	font-size: var(--text-md);
 	padding: 11px 14px;
-	border-radius: 14px;
+	border-radius: var(--radius-md);
 	border: 1.5px solid var(--line-strong);
 	background: var(--card);
 	color: var(--ink);
@@ -148,7 +169,7 @@ button,
 	font: inherit;
 	font-weight: 600;
 	padding: 10px 18px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1.5px solid var(--accent);
 	background: var(--accent);
 	color: var(--on-accent);
@@ -171,7 +192,7 @@ button.link {
 .error {
 	color: var(--warn);
 	font-weight: 600;
-	font-size: 0.9rem;
+	font-size: var(--text-sm);
 }
 .muted {
 	color: var(--muted);
@@ -190,7 +211,7 @@ button.link {
 }
 /* Small all-caps label above a page title. */
 .eyebrow {
-	font-size: 0.75rem;
+	font-size: var(--text-xs);
 	font-weight: 600;
 	letter-spacing: 0.12em;
 	text-transform: uppercase;
@@ -201,9 +222,9 @@ button.link {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	padding: 3px 10px;
-	font-size: 0.8rem;
+	font-size: var(--text-xs);
 	font-weight: 600;
 	background: var(--tone-soft, var(--line));
 	color: var(--tone-ink, var(--ink));
@@ -216,7 +237,7 @@ button.link {
 	place-items: center;
 	width: 42px;
 	height: 42px;
-	border-radius: 14px;
+	border-radius: var(--radius-md);
 	background: var(--tone-soft);
 	color: var(--tone-ink);
 	--glyph-bg: var(--tone);
@@ -235,13 +256,13 @@ button.link {
 	min-height: 40px;
 	box-sizing: border-box;
 	padding: 6px 14px;
-	border-radius: 999px;
+	border-radius: var(--radius-pill);
 	border: 1.5px solid var(--line-strong);
 	background: var(--card);
 	color: var(--ink);
 	font: inherit;
 	font-weight: 600;
-	font-size: 0.92rem;
+	font-size: var(--text-sm);
 	cursor: pointer;
 	position: relative;
 	--glyph-bg: var(--tone, var(--ink));
@@ -266,6 +287,180 @@ button.link {
 }
 .choice .note {
 	font-weight: 500;
-	font-size: 0.75rem;
+	font-size: var(--text-xs);
 	opacity: 0.8;
+}
+
+/* ---- Layout helpers (docs/design.md → "Widths and layout") ---- */
+
+/* A reading page: wrap the page in <div class="narrow">…</div> and the whole main column
+   (back link and switch included) stays at --read-max, centred. Also works on any block. */
+.narrow {
+	max-width: var(--read-max);
+	margin-inline: auto;
+}
+/* Two equal columns from tablet width; one column on phones.
+   <div class="cols-2"><section class="card">…</section><section class="card">…</section></div>
+   `.span-all` on a child takes the full row. */
+.cols-2,
+.split {
+	display: grid;
+	gap: 14px;
+	align-items: start;
+}
+.cols-2 > *,
+.split > * {
+	min-width: 0;
+}
+.cols-2 > .card,
+.split > .card {
+	margin-bottom: 0;
+}
+/* List and detail: a narrower list column beside a wider one, from tablet width.
+   <div class="split"><nav>…list…</nav><article>…detail…</article></div> */
+@media (min-width: 641px) {
+	.cols-2 {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.split {
+		grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr);
+	}
+	.cols-2 > .span-all,
+	.split > .span-all {
+		grid-column: 1 / -1;
+	}
+}
+@media (min-width: 1024px) {
+	.cols-2,
+	.split {
+		gap: 20px;
+	}
+}
+
+/* ---- Tick: the one done/not-done control (docs/design.md → "Tick") ----
+   An ink-outlined circle at the left of the row; done = accent fill and a white check.
+   The element is a 44 px tap area; the circle inside is --tick-size (default 30px).
+   As its own button (Tasks, Routines):
+     <button class="tick-mark" aria-pressed={done} aria-label="Tick Feed the cat"><Glyph name="check" size={16} /></button>
+   Inside a row that is itself the button (Home, shopping): a span; the row's aria-pressed drives it.
+     <button class="item" aria-pressed={done}><span class="tick-mark"><Glyph name="check" size={16} /></span>Milk</button>
+   Always render the check; it shows only when done. `.on` on the mark also means done. */
+.tick-mark {
+	--tick-size: 30px;
+	flex: none;
+	position: relative;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: var(--radius-round);
+	background: none;
+	color: var(--on-accent);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.tick-mark::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: var(--tick-size);
+	height: var(--tick-size);
+	box-sizing: border-box;
+	transform: translate(-50%, -50%);
+	border: 2.5px solid var(--ink);
+	border-radius: var(--radius-round);
+	background: var(--card);
+	transition: background 0.15s, border-color 0.15s;
+}
+.tick-mark > .glyph {
+	position: relative;
+	visibility: hidden;
+}
+.tick-mark:active::before,
+:active > .tick-mark::before {
+	background: var(--line);
+}
+.tick-mark[aria-pressed='true']::before,
+.tick-mark.on::before,
+[aria-pressed='true'] > .tick-mark::before {
+	background: var(--accent);
+	border-color: var(--accent);
+}
+.tick-mark[aria-pressed='true'] > .glyph,
+.tick-mark.on > .glyph,
+[aria-pressed='true'] > .tick-mark > .glyph {
+	visibility: visible;
+}
+
+/* ---- Due: when a dated item is due (docs/design.md → "Due") ----
+   Text from dueLabel() in $lib/server/domain/repeat.ts: "3 days late", "Today", "Tomorrow",
+   "In 12 days", "14 Mar". Coloured text, never a pill.
+     <span class="due-label" class:late={i.late}>{i.due}</span>
+   `.late` = overdue (tomato), plain = due soon (marigold), `.later` = further off (muted). */
+.due-label {
+	font-size: var(--text-sm);
+	font-weight: 600;
+	color: var(--sun-ink);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.due-label.late {
+	color: var(--tomato-ink);
+	font-weight: 700;
+}
+.due-label.later {
+	color: var(--muted);
+	font-weight: 500;
+}
+
+/* ---- Disclosure: a row that opens a form in place (docs/design.md → "Disclosure") ----
+   No browser triangle, 44 px tall, a muted chevron at the right that turns when open.
+     <details class="card disclose"><summary>Add member</summary>…form…</details>
+     <details class="card disclose danger"><summary>Delete item</summary>…confirm…</details>
+   Works without .card too (a plain row, e.g. inside a card). `.danger` = destructive. */
+details.disclose > summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	list-style: none;
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--ink);
+	-webkit-tap-highlight-color: transparent;
+}
+details.disclose > summary::-webkit-details-marker {
+	display: none;
+}
+details.disclose > summary::after {
+	content: '';
+	flex: none;
+	width: 8px;
+	height: 8px;
+	margin: 0 4px 4px auto;
+	border-right: 2px solid var(--muted);
+	border-bottom: 2px solid var(--muted);
+	transform: rotate(45deg);
+	transition: transform 0.15s;
+}
+details.disclose[open] > summary {
+	margin-bottom: 8px;
+}
+details.disclose[open] > summary::after {
+	margin-bottom: -4px;
+	transform: rotate(-135deg);
+}
+details.disclose.danger > summary {
+	color: var(--warn);
+}
+details.card.disclose {
+	padding-block: 4px;
+}
+details.card.disclose[open] {
+	padding-bottom: 16px;
 }

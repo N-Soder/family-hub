@@ -1,10 +1,11 @@
 <script lang="ts">
 	import Glyph from './Glyph.svelte';
-	// The one back link at the top of a Planner page: a chevron and where it goes ("< Lists").
-	let { href, label }: { href: string; label: string } = $props();
+	// The one back link at the top of a Planner page: a chevron and where it goes ("‹ Lists").
+	// A page shows at most one. `class` adds a global class, e.g. "phone-only".
+	let { href, label, class: cls = '' }: { href: string; label: string; class?: string } = $props();
 </script>
 
-<a class="back" {href}><Glyph name="back" size={20} />{label}</a>
+<a class="back {cls}" {href}><Glyph name="back" size={20} />{label}</a>
 
 <style>
 	.back {

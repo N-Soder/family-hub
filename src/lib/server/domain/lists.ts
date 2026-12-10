@@ -13,7 +13,6 @@ import {
 	progress,
 	repeatLabel,
 	skipDue,
-	wallDueLabel,
 	type DueState,
 	type Repeat,
 	type RepeatMode,
@@ -38,7 +37,7 @@ export type ItemRow = typeof listItem.$inferSelect;
 export interface ItemMeta {
 	due: string;
 	state: DueState;
-	/** "3 days overdue", "Due in 12 days", "Due 14 Mar". */
+	/** "3 days late", "In 12 days", "14 Mar" (`dueLabel`). */
 	label: string;
 	/** "Every 12 months"; null for a one-off. */
 	repeat: string | null;
@@ -560,7 +559,7 @@ export function wallLists(db: DB, now = new Date()): WallList[] {
 						id: i.id,
 						title: i.title,
 						done: done(i),
-						due: state && state !== 'later' ? wallDueLabel(i.dueDate!, today, state) : null,
+						due: state && state !== 'later' ? dueLabel(i.dueDate!, today, state) : null,
 						late: state === 'overdue'
 					};
 				})
@@ -610,7 +609,7 @@ export function wallTodo(db: DB, now = new Date()): WallTodo[] {
 		const done = Boolean(i.doneAt) || justDone.has(i.id);
 		const due = dueOf(i);
 		const state = due && !done ? dueState(due, today, WALL_TODO_DAYS) : null;
-		return { id: i.id, title: i.title, done, due: state ? wallDueLabel(due!, today, state) : null, late: state === 'overdue' };
+		return { id: i.id, title: i.title, done, due: state ? dueLabel(due!, today, state) : null, late: state === 'overdue' };
 	});
 }
 

@@ -13,8 +13,19 @@ Files and licences: `src/lib/fonts/` (latin subset from Fontsource), declared in
 `src/lib/theme.css`. Vite bundles them under `/_app/immutable/assets/`, which is public
 through the tunnel and cached by the service worker. No Google Fonts requests.
 
-Phone sizes: titles 2.1rem, section heads 1.4rem, body 16–17px (17px in inputs so iOS does
-not zoom).
+Sizes are tokens in `theme.css`; use them, not raw numbers. Body text is 16px (1rem).
+
+| Token | Size | Use |
+|---|---|---|
+| `--text-xs` | 0.8rem | eyebrows, tab labels, tiny notes |
+| `--text-sm` | 0.875rem | meta under a row: due, counts, times, hints |
+| `--text-md` | 1.0625rem (17px) | row titles, inputs (17px so iOS does not zoom) |
+| `--text-lg` | 1.4rem | section heads (`h2`) |
+| `--text-xl` | 2.1rem | page titles (`h1`) |
+
+Corners: `--radius-sm` 10px (small controls in a row), `--radius-md` 14px (inputs, icon chips,
+menus), `--radius-lg` 22px (cards), `--radius-pill` 999px (buttons, choices), `--radius-round`
+50% (ticks, avatars, dots).
 
 ## Colour
 Warm paper ground with saturated tones, not pastels. All tokens are in `src/lib/theme.css`.
@@ -24,7 +35,7 @@ Light only: there is no dark set, whatever the device setting (ADR-42).
 |---|---|---|
 | `--bg` / `--card` | `#fff8ee` / `#fff` | page / cards |
 | `--ink` / `--muted` | `#23253a` / `#6a6458` | text |
-| `--accent` | tomato `#e2553e` | ticks, primary buttons, active tab |
+| `--accent` | tomato `#e2553e` | ticks, primary buttons, the active underline |
 | tones | tomato, teal, marigold (`sun`), plum, sky | `.tone-0`…`.tone-4` set `--tone`, `--tone-soft`, `--tone-ink` |
 
 Steps cycle the tones by position; children take marigold, then teal, plum, sky, tomato.
@@ -41,12 +52,66 @@ Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page).
   Still missing from Phosphor: toothbrush, hairbrush, sunscreen, teddy.
 - `Glyph.svelte` draws the back layer in `--glyph-bg` (default: text colour) at
   `--glyph-bg-opacity` (default 0.3). Step chips set the back layer to the step's tone.
-- Sizes on phones: 16–22 inline, 26 in step chips and tabs, 32 in the child avatar.
+- Sizes on phones: 16–22 inline (16 in a tick), 26 in step chips and tabs, 32 in the child avatar.
 
-## Planner navigation and lists (ADR-39, ADR-43, owner 2026-11-23, 2026-12-02)
+## Phone and tablet (ADR-53)
+Decided by width only, never `display-mode`. CSS cannot use variables in media queries, so use
+these exact values (also at the top of `src/lib/theme.css`):
+
+| Name | Query | What changes |
+|---|---|---|
+| phone | `@media (max-width: 640px)` | bottom tab bar, one column, `.desk-only` and `.setup` hidden |
+| tablet | `@media (min-width: 641px)` | header nav, `.cols-2` and `.split` go two-column, `.phone-only` hidden |
+| wide | `@media (min-width: 1024px)` | tablet landscape and computers: roomier gaps |
+
+No other breakpoints. Older ad hoc ones (700 on Routines, 760 on the Board) move to these when
+their screen is next restyled.
+
+**Navigation.** Phones: five tabs, **Home · Calendar · Lists · Tasks · Notes**; Routines opens
+from Home with a "‹ Home" back link. Tablets: six header links, **Home · Routines · Calendar ·
+Lists · Tasks · Notes**; Routines lights its own link and has no back link. Settings is a plain
+gear at the right of the header on both. Every nav target is at least 44 × 44.
+
+**Active state, one treatment** for header links, the gear and the tab bar (and the plain-word
+switches): ink text, a 2.5px accent underline; an icon also takes an accent back layer.
+Inactive is muted. No red text, no fill.
+
+**Back links.** One per page, from `BackLink.svelte` (accent text, no box). The layout draws
+"‹ Settings" on Members, Schedule and Devices, "‹ Home" on Routines (phones), "‹ Calendar" on
+search; any deeper page draws its own and nothing else does.
+
+## Widths and layout
+- The shell is `--page-max` (1200px) wide with 16px gutters; content fills it.
+- A reading page (a note, a form-only setup page, an item) wraps itself in
+  `<div class="narrow">…</div>`: the whole main column, back link and switch included, stays at
+  `--read-max` (760px), centred.
+- `.cols-2`: two equal columns from tablet width, one on phones. `.split`: a list column
+  (2 parts, at least 260px) beside a detail column (3 parts), from tablet width. A child with
+  `.span-all` takes the full row. Cards inside lose their bottom margin; the grid gap (14px,
+  20px when wide) spaces them.
+- Nothing scrolls sideways at any width.
+
+## Shared patterns (in `theme.css`; markup in the comments there)
+- **Tick** `.tick-mark`: the one done control. An ink-outlined circle (`--tick-size`, default
+  30px) at the left of the row in a 44 × 44 tap area; done = accent fill and a white check.
+  As its own button: `<button class="tick-mark" aria-pressed={done} aria-label="Tick …"><Glyph
+  name="check" size={16} /></button>`. Inside a row that is the button: `<span class="tick-mark">`
+  and the row's `aria-pressed` drives it. Always render the check; CSS shows it when done. Home's
+  square box and the Board's pale circles move to this.
+- **Due** `.due-label`: when a dated item is due, as coloured text, never a pill. Wording comes
+  from `dueLabel()` (`src/lib/server/domain/repeat.ts`) everywhere, wall included: "3 days late",
+  "Today", "Tomorrow", "In 12 days", "14 Mar". `.late` (overdue) is tomato ink, plain (due soon) is
+  marigold ink, `.later` (further off) is muted. Home and the Board get `due` and `late` on each
+  to-do; Lists and Tasks get `meta.label` and `meta.state` (`overdue` → `.late`, `later` → `.later`).
+- **Disclosure** `details.disclose`: a row that opens a form in place ("Add member", "Add device",
+  "Delete item"). No browser triangle, at least 44px, semibold ink label, a muted chevron at the
+  right that turns when open. On a card (`details.card.disclose`) the card hugs the row until
+  opened. `.danger` marks a destructive one: the label is `--warn`. Section folds inside a list
+  ("Later 3", "Ticked 7") stay quiet muted lines (below).
+
+## Planner navigation and lists (ADR-39, ADR-43, ADR-53, owner 2026-11-23, 2026-12-02)
 Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index and items.
-- **Tabs:** Home · Calendar · Lists · Tasks · Notes (five is the most). Settings is a plain gear
-  at the right of the header; Routines opens from Home with a "‹ Home" back link.
+- **Tabs:** see "Phone and tablet" above (five on phones, six on tablets).
 - **Calendar (ADR-45, ADR-46):** the same plain-word switch, **Week · Month**; search is a plain
   icon beside the title. ‹ range › steps through, with **Today** only when away from it. Calendar
   events only, no day type tags; the month grid marks a day with up to three dots. No hour grid.
