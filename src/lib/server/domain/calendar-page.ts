@@ -22,7 +22,9 @@ const isoDate = z
 /** `?view=month&date=2026-12-14`; anything odd falls back to this week. */
 export const calendarQuery = z.object({
 	view: z.enum(['week', 'month']).catch('week'),
-	date: isoDate.optional().catch(undefined)
+	date: isoDate.optional().catch(undefined),
+	/** `step=1`: the date only says which week to show (the ‹ › arrows), so no day is chosen. */
+	step: z.literal('1').optional().catch(undefined)
 });
 /** `?q=dentist&n=60` (`n` = how many past results to show). */
 export const searchQuery = z.object({
