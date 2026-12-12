@@ -5,6 +5,7 @@
 	import { keep } from '$lib/enhance';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import type { PageProps } from './$types';
+	import { toneAt } from '$lib/tones';
 	let { data, form }: PageProps = $props();
 
 	// The quick add remembers who the last idea was for, so several can go in a row.
@@ -69,7 +70,7 @@
 		</li>
 		{#each data.people as p, i (p.id)}
 			<li>
-				<a href={`/planner/gifts/${p.id}`} class="tone-{i % 5}">
+				<a href={`/planner/gifts/${p.id}`} class="tone-{toneAt(i)}">
 					<span class="initial">{p.name.slice(0, 1).toUpperCase()}</span>
 					<span class="who">
 						<strong>{p.name}</strong>

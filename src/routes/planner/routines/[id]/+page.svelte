@@ -6,10 +6,11 @@
 	import StepFields from '$lib/components/StepFields.svelte';
 	import TemplateFields from '$lib/components/TemplateFields.svelte';
 	import type { PageProps } from './$types';
+	import { toneAt } from '$lib/tones';
 	let { data, form }: PageProps = $props();
 	const idsOf = (json: string | null): number[] | null => (json ? (JSON.parse(json) as number[]) : null);
 	const typeOf = (id: number) => data.dayTypes.find((d) => d.id === id);
-	const toneOf = (id: number) => `tone-${(data.dayTypes.findIndex((d) => d.id === id) + 1) % 5}`;
+	const toneOf = (id: number) => `tone-${toneAt(data.dayTypes.findIndex((d) => d.id === id) + 1)}`;
 	// Preview: which steps a given day type would get (null = show all steps).
 	let preview = $state<number | null>(null);
 	const shows = (json: string | null) => {
@@ -72,7 +73,7 @@
 		<div class="choices">
 			<button type="button" class="choice" aria-pressed={preview === null} onclick={() => (preview = null)}>All steps</button>
 			{#each data.dayTypes as dt, ti (dt.id)}
-				<button type="button" class="choice tone-{(ti + 1) % 5}" aria-pressed={preview === dt.id} onclick={() => (preview = dt.id)}><Glyph name={dt.glyph} size={18} /> {dt.name}</button>
+				<button type="button" class="choice tone-{toneAt(ti + 1)}" aria-pressed={preview === dt.id} onclick={() => (preview = dt.id)}><Glyph name={dt.glyph} size={18} /> {dt.name}</button>
 			{/each}
 		</div>
 		{#if preview !== null}<p class="muted">{previewCount} step{previewCount === 1 ? '' : 's'} on a {typeOf(preview)?.name} day. Greyed steps are skipped.</p>{/if}

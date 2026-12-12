@@ -37,9 +37,13 @@ Light only: there is no dark set, whatever the device setting (ADR-42).
 | `--bg` / `--card` | `#fff8ee` / `#fff` | page / cards |
 | `--ink` / `--muted` | `#23253a` / `#6a6458` | text |
 | `--accent` | tomato `#e2553e` | ticks, primary buttons, the active underline |
-| tones | tomato, teal, marigold (`sun`), plum, sky | `.tone-0`…`.tone-4` set `--tone`, `--tone-soft`, `--tone-ink` |
+| tones | tomato, teal, marigold (`sun`), plum, sky, tangerine, leaf, berry, aqua, rose, lime, periwinkle | `.tone-0`…`.tone-11` set `--tone`, `--tone-soft`, `--tone-ink` (ADR-54) |
 
-Steps cycle the tones by position; children take marigold, then teal, plum, sky, tomato.
+Lists of things (steps, lists, notes, gifts, day types) cycle all twelve tones by position before
+one repeats: `toneAt(i)` from `src/lib/tones.ts`, never `% 5`. The order keeps hue neighbours apart;
+the first five are the original tones. People (children, members) use `personTone(i)`: marigold,
+then teal, plum, sky, tomato, then the rest. Shops keep their stored tone (only 0–4: at most four).
+The twelve are also the "All done!" star colours (ADR-51). The wall stays grey (e-paper).
 Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page).
 
 ## Icons
@@ -49,8 +53,11 @@ Coloured text uses the `-ink` shade (4.5:1 on its soft fill and on the page).
   icons, not offered in pickers). Add a name to `PICK` and re-run it (`npm install` first: Phosphor
   is a dev dependency). It also rebuilds `tesserae/pages/wall.json`, which embeds the icons; commit
   all three files.
-- Gaps are hand-drawn in the script (`CUSTOM`, 16-unit round stroke): so far `apple`.
+- Gaps are hand-drawn in the script (`CUSTOM`, 16-unit round stroke): so far `apple`, `bottle`,
+  `swimsuit` (a one-piece).
   Still missing from Phosphor: toothbrush, hairbrush, sunscreen, teddy.
+- Swimming: `swim` (pool ladder), `swimmer` (Phosphor `person-simple-swim`), `goggles`
+  (Phosphor `goggles`), `swimsuit` (drawn).
 - `Glyph.svelte` draws the back layer in `--glyph-bg` (default: text colour) at
   `--glyph-bg-opacity` (default 0.3). Step chips set the back layer to the step's tone.
 - Sizes on phones: 16–22 inline (16 in a tick), 26 in step chips and tabs, 32 in the child avatar.

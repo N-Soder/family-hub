@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import type { PageProps } from './$types';
+	import { toneAt } from '$lib/tones';
 	let { data }: PageProps = $props();
 
 	onMount(() => {
@@ -26,7 +27,7 @@
 	<ul class="notes card">
 		{#each data.notes as n, i (n.id)}
 			<li>
-				<a href={`/planner/notes/${n.id}`} class="tone-{i % 5}">
+				<a href={`/planner/notes/${n.id}`} class="tone-{toneAt(i)}">
 					<Glyph name="note" size={24} />
 					<span class="text">
 						<strong class:untitled={!n.title}>{n.title || 'Untitled'}</strong>

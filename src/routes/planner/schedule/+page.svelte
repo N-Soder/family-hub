@@ -5,9 +5,10 @@
 	import GlyphPicker from '$lib/components/GlyphPicker.svelte';
 	import WeekPattern from '$lib/components/WeekPattern.svelte';
 	import type { PageProps } from './$types';
+	import { toneAt } from '$lib/tones';
 	let { data, form }: PageProps = $props();
 	const typeOf = (id: number) => data.dayTypes.find((d) => d.id === id);
-	const toneOf = (id: number) => `tone-${(data.dayTypes.findIndex((d) => d.id === id) + 1) % 5}`;
+	const toneOf = (id: number) => `tone-${toneAt(data.dayTypes.findIndex((d) => d.id === id) + 1)}`;
 	const kid = $derived(data.children[0]?.member.name ?? 'Ari');
 </script>
 

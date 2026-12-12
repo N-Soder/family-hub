@@ -36,6 +36,8 @@ const PICK: Record<string, string> = {
 	face: 'smiley',
 	bus: 'bus',
 	swim: 'swimming-pool',
+	swimmer: 'person-simple-swim',
+	goggles: 'goggles',
 	home: 'house',
 	school: 'student',
 	cart: 'shopping-cart',
@@ -97,6 +99,7 @@ const UI: Record<string, string | [string, 'bold']> = {
 	uvLow: 'sun-dim',
 	arrow: ['arrow-up', 'bold']
 };
+const SUIT = 'M76,24H100Q100,96,128,96T156,24H180C180,56,196,72,196,100S176,136,176,156C176,170,184,180,192,186C164,192,152,210,148,232H108C104,210,92,192,64,186C72,180,80,170,80,156C80,136,60,124,60,100S76,56,76,24Z';
 /** Drawn here: Phosphor has no apple (only an orange) and no baby bottle. Same grid and stroke as the set. */
 const CUSTOM: Record<string, { bg: string; stroke: string }> = {
 	apple: {
@@ -109,6 +112,11 @@ const CUSTOM: Record<string, { bg: string; stroke: string }> = {
 		bg: 'M84,150H172V208a20,20,0,0,1-20,20H104a20,20,0,0,1-20-20Z',
 		stroke:
 			'M112,64C112,44,120,28,128,28S144,44,144,64M96,64H160V88H96ZM104,88h48a20,20,0,0,1,20,20V208a20,20,0,0,1-20,20H104a20,20,0,0,1-20-20V108A20,20,0,0,1,104,88ZM84,150H112M84,186H112'
+	},
+	// One-piece swimsuit: two straps, a scooped neck, a waist and high-cut legs.
+	swimsuit: {
+		bg: SUIT,
+		stroke: SUIT
 	}
 };
 

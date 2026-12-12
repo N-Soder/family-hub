@@ -9,6 +9,7 @@
 	import { KIDS_KEY } from '$lib/prefs';
 	import { STAR_COLOURS, starColourFor, type StarColour } from '$lib/star-colour';
 	import type { PageProps } from './$types';
+	import { personTone, toneAt } from '$lib/tones';
 	let { data }: PageProps = $props();
 
 	// Kid view (ADR-27): big cards, whole card is the button. Forgiving touch: a press ticks once
@@ -21,7 +22,6 @@
 	const EXIT_HOLD_MS = 2000;
 	const SLOP_PX = 40; // a lift this far outside the card still counts
 	const LOCK_MS = 700; // ignore a second tap on the same card (double taps, bouncy fingers)
-	const TONES = [2, 1, 3, 4, 0];
 
 	// Which child and routine: each tablet remembers the child; the routine starts on the one now.
 	const KID_KEY = 'fh-kids-member';
@@ -279,13 +279,13 @@
 		{#if data.kids.length > 1}
 			<div class="who" role="tablist" aria-label="Who is ticking">
 				{#each data.kids as k, i (k.id)}
-					<button role="tab" class="kid tone-{TONES[i % 5]}" aria-selected={kid?.id === k.id} onclick={() => pickKid(k.id)}>
+					<button role="tab" class="kid tone-{personTone(i)}" aria-selected={kid?.id === k.id} onclick={() => pickKid(k.id)}>
 						<span class="face"><Glyph name={k.icon} size={40} /></span>{k.name}
 					</button>
 				{/each}
 			</div>
 		{:else if kid}
-			<div class="who solo tone-{TONES[0]}"><span class="face"><Glyph name={kid.icon} size={40} /></span><h1>{kid.name}</h1></div>
+			<div class="who solo tone-{personTone(0)}"><span class="face"><Glyph name={kid.icon} size={40} /></span><h1>{kid.name}</h1></div>
 		{/if}
 		<button class="sound" onclick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Sound on' : 'Sound off'}>
 			<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
@@ -323,7 +323,7 @@
 				{@const done = isDone(s)}
 				<li>
 					<button
-						class="step tone-{i % 5}"
+						class="step tone-{toneAt(i)}"
 						data-step={s.id}
 						class:done
 						class:locked={allDone}

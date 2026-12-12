@@ -6,6 +6,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import PlanCard from '$lib/components/PlanCard.svelte';
 	import type { PageProps } from './$types';
+	import { personTone, toneAt } from '$lib/tones';
 	let { data, form }: PageProps = $props();
 
 	// One person at a time; each phone remembers who was picked last.
@@ -53,8 +54,6 @@
 		return { done: steps.filter((s) => s.completedAt).length, total: steps.length };
 	};
 	const RING = 2 * Math.PI * 24;
-	// First child marigold, then teal, plum, sky, tomato.
-	const MEMBER_TONES = [2, 1, 3, 4, 0];
 </script>
 
 <div class="eyebrow">{data.dateLabel}</div>
@@ -66,7 +65,7 @@
 	<div class="who-pick" role="tablist" aria-label="Whose routines">
 		{#each data.board as b, mi (b.member.id)}
 			{@const p = progress(b)}
-			<button role="tab" class="pick tone-{MEMBER_TONES[mi % 5]}" aria-selected={current === b.member.id} onclick={() => pick(b.member.id)}>
+			<button role="tab" class="pick tone-{personTone(mi)}" aria-selected={current === b.member.id} onclick={() => pick(b.member.id)}>
 				<span class="mini"><Glyph name={b.member.icon} size={20} /></span>
 				{b.member.name}
 				{#if p.total}<span class="count">{p.done}/{p.total}</span>{/if}
@@ -80,7 +79,7 @@
 	{#if b.member.id === current}
 	<section class="member split" role="tabpanel">
 		<div class="side">
-		<div class="card who tone-{MEMBER_TONES[mi % 5]}">
+		<div class="card who tone-{personTone(mi)}">
 			<span class="avatar"><Glyph name={b.member.icon} size={32} /></span>
 			<div class="name">
 				<h2>{b.member.name}</h2>
@@ -114,7 +113,7 @@
 					{@const on = b.dayType?.id === dt.id}
 					{@const usual = b.usualDayTypeId === dt.id}
 					<!-- Tapping the usual type, or the current pick, goes back to the calendar or the weekly pattern. -->
-					<button class="choice tone-{(ti + 1) % 5}" name="dayTypeId" value={on || usual ? '' : dt.id} aria-pressed={on}>
+					<button class="choice tone-{toneAt(ti + 1)}" name="dayTypeId" value={on || usual ? '' : dt.id} aria-pressed={on}>
 						<Glyph name={dt.glyph} size={18} />
 						{dt.name}
 						{#if usual}<span class="note">{b.calendarDay ? 'calendar' : 'usual'}</span>{/if}
@@ -163,7 +162,7 @@
 								<Glyph name="check" size={16} />
 							</button>
 						</form>
-						<span class="chip tone-{si % 5}"><Glyph name={s.iconSnapshot} size={26} /></span>
+						<span class="chip tone-{toneAt(si)}"><Glyph name={s.iconSnapshot} size={26} /></span>
 						<span class="title">
 							<span class="t">{s.titleSnapshot}</span>
 							{#if s.completedAt}<span class="muted when">{fmt(s.completedAt)} · {s.completedBy}</span>{/if}

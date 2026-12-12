@@ -6,6 +6,7 @@
 	import { keep } from '$lib/enhance';
 	import { onMount } from 'svelte';
 	import Glyph from './Glyph.svelte';
+	import { toneAt } from '$lib/tones';
 
 	type Row = {
 		id: number;
@@ -219,7 +220,7 @@
 					{r.time ? `${r.estimate ? '~' : ''}${r.time}` : '—'}
 				{/if}
 			</span>
-			<span class="chip tone-{si % 5}"><Glyph name={r.icon} size={22} /></span>
+			<span class="chip tone-{toneAt(si)}"><Glyph name={r.icon} size={22} /></span>
 			<span class="title">
 				<span class="t">{r.title}</span>
 				{#if r.running}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Glyph from './Glyph.svelte';
 	import GlyphPicker from './GlyphPicker.svelte';
+	import { toneAt } from '$lib/tones';
 	type DT = { id: number; name: string; glyph: string };
 	type Step = {
 		title: string;
@@ -88,7 +89,7 @@
 	<div class="choices">
 		<button type="button" class="choice" aria-pressed={picked.length === 0} onclick={() => (picked = [])}>Every day</button>
 		{#each dayTypes as dt, ti (dt.id)}
-			<label class="choice tone-{(ti + 1) % 5}">
+			<label class="choice tone-{toneAt(ti + 1)}">
 				<input type="checkbox" name="dayTypes" value={dt.id} checked={picked.includes(dt.id)} onchange={() => toggle(dt.id)} />
 				<Glyph name={dt.glyph} size={18} />
 				{dt.name}

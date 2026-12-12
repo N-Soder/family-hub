@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import type { PageProps } from './$types';
+	import { personTone, toneAt } from '$lib/tones';
 	let { data, form }: PageProps = $props();
 
 	// Home (ADR-38): the day at a glance. Cards follow the day: a running routine leads; before
@@ -24,8 +25,6 @@
 	const left = $derived(sections.filter((s) => DAY.includes(s)));
 	const right = $derived(sections.filter((s) => !DAY.includes(s)));
 	const hasRight = $derived(h.due.length > 0 || h.lists.length > 0 || h.notes.length > 0 || h.calendar.connected);
-	// First child marigold, then teal, plum, sky, tomato (as on Routines).
-	const KID_TONES = [2, 1, 3, 4, 0];
 
 	let now = $state(Date.now());
 	onMount(() => {
@@ -101,7 +100,7 @@
 				{#each kidsShown as k, ki (k.id)}
 					{@const r = k.routine}
 					{@const next = r?.steps.find((x) => !x.done)}
-					<li class="kid tone-{KID_TONES[ki % 5]}">
+					<li class="kid tone-{personTone(ki)}">
 						<a class="who" href="/planner/routines">
 							<span class="ring">
 								<svg viewBox="0 0 40 40" aria-hidden="true"
@@ -240,7 +239,7 @@
 			<ul class="links">
 				{#each h.lists as l, li (l.id)}
 					<li>
-						<a href={listUrl(l)} class="tone-{li % 5}">
+						<a href={listUrl(l)} class="tone-{toneAt(li)}">
 							<span class="ico"><Glyph name={l.icon} size={20} /></span>
 							<span class="nm">{l.name}</span>
 							<span class="muted">{l.open ? `${l.open} item${l.open === 1 ? '' : 's'}` : 'Empty'}</span>
