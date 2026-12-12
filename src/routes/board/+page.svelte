@@ -5,6 +5,7 @@
 	import { SvelteMap } from 'svelte/reactivity';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import type { PageProps } from './$types';
+	import { personTone, toneAt } from '$lib/tones';
 	let { data }: PageProps = $props();
 
 	// The Board (ADR-30): colour, live, a tap ticks. Landscape first (a TV or a tablet on its
@@ -12,7 +13,6 @@
 	// reload it, so what a phone or the wall changes shows within a second.
 
 	const b = $derived(data.board);
-	const KID_TONES = [2, 1, 3, 4, 0];
 	const LOCK_MS = 700;
 
 	let clock = $state('');
@@ -105,7 +105,7 @@
 
 	<section class="now" aria-label="Routines">
 		{#each b.kids as k, ki (k.id)}
-			<article class="card kid tone-{KID_TONES[ki % 5]}">
+			<article class="card kid tone-{personTone(ki)}">
 				<h2><span class="who"><Glyph name={k.icon} size={30} /></span>{k.name}
 					{#if k.dayType}<span class="pill"><Glyph name={k.dayType.glyph} size={16} /> {k.dayType.name}</span>{/if}
 				</h2>
@@ -118,7 +118,7 @@
 					<ul class="steps" class:soon={r.state === 'soon'}>
 						{#each r.steps as s, si (s.id)}
 							<li>
-								<button class="row tone-{si % 5}" class:done={stepDone(s)} aria-pressed={stepDone(s)} onclick={() => toggleStep(s)}>
+								<button class="row tone-{toneAt(si)}" class:done={stepDone(s)} aria-pressed={stepDone(s)} onclick={() => toggleStep(s)}>
 									<span class="tick-mark"><Glyph name="check" size={20} /></span>
 									<span class="chip"><Glyph name={s.icon} size={30} /></span>
 									<span class="title">{s.title}</span>

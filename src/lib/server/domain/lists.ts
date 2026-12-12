@@ -358,7 +358,7 @@ export function recentDone(db: DB, itemId: number, now: Date, withinMs: number) 
 
 /** At most this many shops per list: the shop switch has to fit on one line. */
 export const MAX_SHOPS = 4;
-/** Tones handed to new shops in this order (teal, sky, plum, sun, tomato). */
+/** Tones handed to new shops in this order (teal, sky, plum, sun, tomato); four shops never need more. */
 const SHOP_TONES = [1, 4, 3, 2, 0];
 
 export type Shop = typeof listShop.$inferSelect;

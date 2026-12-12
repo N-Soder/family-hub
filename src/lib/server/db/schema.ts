@@ -180,7 +180,7 @@ export const listShop = sqliteTable(
 			.notNull()
 			.references(() => list.id, { onDelete: 'cascade' }),
 		name: text('name').notNull(),
-		tone: integer('tone').notNull(), // .tone-N, 0–4
+		tone: integer('tone').notNull(), // .tone-N ($lib/tones, 0–11); shops use 0–4 (MAX_SHOPS is 4)
 		sort: integer('sort').notNull().default(0)
 	},
 	(t) => [index('list_shop_list').on(t.listId, t.sort)]

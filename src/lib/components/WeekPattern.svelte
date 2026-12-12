@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { keep } from '$lib/enhance';
 	import Glyph from './Glyph.svelte';
+	import { toneAt } from '$lib/tones';
 	type DT = { id: number; name: string; glyph: string };
 	let {
 		memberId,
@@ -31,7 +32,7 @@
 			<div class="choices">
 				{#each dayTypes as dt, ti (dt.id)}
 					{@const on = pattern[wd] === dt.id}
-					<button class="choice tone-{(ti + 1) % 5}" name="dayTypeId" value={on ? '' : dt.id} aria-pressed={on} aria-label={`${label}: ${dt.name}`}>
+					<button class="choice tone-{toneAt(ti + 1)}" name="dayTypeId" value={on ? '' : dt.id} aria-pressed={on} aria-label={`${label}: ${dt.name}`}>
 						<Glyph name={dt.glyph} size={18} />
 						{dt.name}
 					</button>

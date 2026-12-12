@@ -11,6 +11,7 @@
 	import Item from '../../routes/planner/lists/item/[itemId]/Item.svelte';
 	import { byShop, readShopPick, saveShopPick } from '$lib/shop-filter';
 	import type { ActionData, PageData } from '../../routes/planner/lists/$types';
+	import { toneAt } from '$lib/tones';
 	// Shared by the Lists and Tasks tabs (ADR-40, ADR-44); `data.side` says which. Each tab opens
 	// straight into its first list; the title switches lists.
 	let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -202,7 +203,7 @@
 	<ul class="index card" aria-label={`${sideName}: lists`}>
 		{#each data.lists as l, li (l.id)}
 			<li class="list-row">
-				<a href={li === 0 ? `/planner/${data.side}` : `?list=${l.id}`} class="tone-{li % 5}" aria-current={l.id === list?.id ? 'page' : undefined}>
+				<a href={li === 0 ? `/planner/${data.side}` : `?list=${l.id}`} class="tone-{toneAt(li)}" aria-current={l.id === list?.id ? 'page' : undefined}>
 					<Glyph name={l.icon} size={24} />
 					<span class="name">{l.name}{#if li === 0 && data.lists.length > 1}<span class="first muted">opens first</span>{/if}</span>
 					{#if l.open}<span class="n">{l.open}</span>{/if}

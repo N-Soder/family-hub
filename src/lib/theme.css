@@ -1,5 +1,5 @@
 /* Planner theme: "Storybook". Warm paper, a soft serif for headings (Fraunces), a round sans
-   for everything else (Outfit), and clear colour (tomato, marigold, teal, plum, sky).
+   for everything else (Outfit), and clear colour (twelve tones, from tomato, teal, marigold, plum, sky).
    Light only, whatever the device setting (ADR-42). Rules: docs/design.md.
 
    Breakpoints (CSS cannot put variables in media queries, so use these exact values):
@@ -49,14 +49,29 @@
 	--sky: #2f6fbf;
 	--sky-soft: #e3eefb;
 	--sky-ink: #2b5a96;
-	/* Extra colours for the kid view's "All done!" star only (not tones). */
-	--leaf: #4a9a3c;
-	--rose: #ee6fb0;
+	/* Tones 5–11 (ADR-54), also the star colours (ADR-51). Ink is at least 4.8:1 on its soft fill
+	   and on the page. */
 	--tangerine: #f2762e;
-	--lime: #84b82a;
-	--aqua: #1fa7cf;
-	--periwinkle: #8a86c9;
+	--tangerine-soft: #fdeae0;
+	--tangerine-ink: #a24f1f;
+	--leaf: #4a9a3c;
+	--leaf-soft: #e4f0e2;
+	--leaf-ink: #37732d;
 	--berry: #b8329e;
+	--berry-soft: #f4e0f0;
+	--berry-ink: #a92e91;
+	--aqua: #1fa7cf;
+	--aqua-soft: #ddf2f8;
+	--aqua-ink: #15708b;
+	--rose: #ee6fb0;
+	--rose-soft: #fce9f3;
+	--rose-ink: #9f4a76;
+	--lime: #84b82a;
+	--lime-soft: #edf4df;
+	--lime-ink: #52721a;
+	--periwinkle: #8a86c9;
+	--periwinkle-soft: #ededf7;
+	--periwinkle-ink: #656293;
 	/* The star glyph as a mask, for the rainbow "All done!" star (ADR-52). */
 	--star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.06,108.79l-48.7,42,14.88,62.79a8.4,8.4,0,0,1-12.52,9.17L128,189.09,73.28,222.74a8.4,8.4,0,0,1-12.52-9.17l14.88-62.79-48.7-42A8.46,8.46,0,0,1,31.73,94L95.64,88.8l24.62-59.6a8.36,8.36,0,0,1,15.48,0l24.62,59.6L224.27,94A8.46,8.46,0,0,1,229.06,108.79Z'/%3E%3C/svg%3E");
 	--rainbow: conic-gradient(var(--tomato), var(--tangerine), var(--sun), var(--lime), var(--leaf), var(--teal), var(--aqua), var(--sky), var(--periwinkle), var(--plum), var(--berry), var(--rose), var(--tomato));
@@ -81,12 +96,20 @@
 	color-scheme: only light;
 }
 
-/* .tone-N picks one colour family; children use --tone, --tone-soft, --tone-ink. */
+/* .tone-N picks one colour family; children use --tone, --tone-soft, --tone-ink. Twelve, ordered so
+   neighbours differ (ADR-54); pick one with toneAt() from $lib/tones, never `% 5`. */
 .tone-0 { --tone: var(--tomato); --tone-soft: var(--tomato-soft); --tone-ink: var(--tomato-ink); }
 .tone-1 { --tone: var(--teal); --tone-soft: var(--teal-soft); --tone-ink: var(--teal-ink); }
 .tone-2 { --tone: var(--sun); --tone-soft: var(--sun-soft); --tone-ink: var(--sun-ink); }
 .tone-3 { --tone: var(--plum); --tone-soft: var(--plum-soft); --tone-ink: var(--plum-ink); }
 .tone-4 { --tone: var(--sky); --tone-soft: var(--sky-soft); --tone-ink: var(--sky-ink); }
+.tone-5 { --tone: var(--tangerine); --tone-soft: var(--tangerine-soft); --tone-ink: var(--tangerine-ink); }
+.tone-6 { --tone: var(--leaf); --tone-soft: var(--leaf-soft); --tone-ink: var(--leaf-ink); }
+.tone-7 { --tone: var(--berry); --tone-soft: var(--berry-soft); --tone-ink: var(--berry-ink); }
+.tone-8 { --tone: var(--aqua); --tone-soft: var(--aqua-soft); --tone-ink: var(--aqua-ink); }
+.tone-9 { --tone: var(--rose); --tone-soft: var(--rose-soft); --tone-ink: var(--rose-ink); }
+.tone-10 { --tone: var(--lime); --tone-soft: var(--lime-soft); --tone-ink: var(--lime-ink); }
+.tone-11 { --tone: var(--periwinkle); --tone-soft: var(--periwinkle-soft); --tone-ink: var(--periwinkle-ink); }
 
 body {
 	margin: 0;

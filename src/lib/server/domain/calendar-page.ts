@@ -3,6 +3,7 @@ import type { DB } from '../db';
 import { member } from '../db/schema';
 import { calendarInstances, type Instance } from './calendar';
 import { addDays, localParts, weekdayOf, DEFAULT_TZ } from './time';
+import { toneAt } from '../../tones';
 
 // The Planner's Calendar tab (ADR-45): a week, a month and a search over the feeds Tesserae
 // downloads (ADR-19). Read only, and only what the calendars say: no routine day types (ADR-46).
@@ -73,7 +74,7 @@ function addMonths(date: string, n: number): string {
 /** Events from a calendar named after a member carry that member's glyph. */
 function whoIs(db: DB): (feed: string) => Who | null {
 	const all = db.select().from(member).orderBy(member.sort, member.id).all();
-	const byFeed = new Map<string, Who>(all.map((m, i) => [m.name.toLowerCase(), { name: m.name, icon: m.icon, tone: i % 5 }]));
+	const byFeed = new Map<string, Who>(all.map((m, i) => [m.name.toLowerCase(), { name: m.name, icon: m.icon, tone: toneAt(i) }]));
 	return (feed) => byFeed.get(feed.toLowerCase()) ?? null;
 }
 
