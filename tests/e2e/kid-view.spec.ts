@@ -55,6 +55,8 @@ test('kid view: tap to tick, hold to undo, hold to leave', async ({ page }) => {
 	await page.goto('/planner/lists');
 	await page.waitForURL('**/planner/kids');
 	// …until a grown-up holds the exit button.
+	// ADR-56: it sits in the top bar, not over the cards.
+	await expect(page.locator('header.top').getByRole('button', { name: /Grown-ups/ })).toBeVisible();
 	const exit = (await page.getByRole('button', { name: /Grown-ups/ }).boundingBox())!;
 	await page.mouse.move(exit.x + 10, exit.y + 10);
 	await page.mouse.down();

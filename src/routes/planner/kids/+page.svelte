@@ -177,7 +177,7 @@
 		void setDone(step.id, !isDone(step));
 	}
 
-	// Grown-ups leave by holding the corner button.
+	// Grown-ups leave by holding the button at the top, beside the sound button (ADR-56).
 	let exitHold = $state(false);
 	let exitTimer: ReturnType<typeof setTimeout> | undefined;
 	function exitDown(e: PointerEvent) {
@@ -309,6 +309,18 @@
 		{:else if kid}
 			<div class="who solo tone-{personTone(0)}"><span class="face"><Glyph name={kid.icon} size={40} /></span><h1>{kid.name}</h1></div>
 		{/if}
+		<button
+			class="exit"
+			class:on={exitHold}
+			style:--hold={`${EXIT_HOLD_MS}ms`}
+			onpointerdown={exitDown}
+			onpointerup={exitUp}
+			onpointercancel={exitUp}
+			onpointerleave={exitUp}
+			aria-label="Grown-ups: hold to leave"
+		>
+			<span class="fill"></span><Glyph name="settings" size={20} />Grown-ups · hold
+		</button>
 		<button class="sound" onclick={toggleSound} aria-pressed={sound} aria-label={sound ? 'Sound on' : 'Sound off'}>
 			<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
 				><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" />{#if sound}<path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />{:else}<path d="m16 9 6 6m0-6-6 6" />{/if}</svg
@@ -371,19 +383,6 @@
 		</ul>
 	{/if}
 
-	<button
-		class="exit"
-		class:on={exitHold}
-		style:--hold={`${EXIT_HOLD_MS}ms`}
-		onpointerdown={exitDown}
-		onpointerup={exitUp}
-		onpointercancel={exitUp}
-		onpointerleave={exitUp}
-		aria-label="Grown-ups: hold to leave"
-	>
-		<span class="fill"></span><Glyph name="settings" size={20} />Grown-ups · hold
-	</button>
-
 	{#if celebrate}
 		<!-- ADR-48: the colour floods the screen from the last card, then pulls back into the star. -->
 		<button class="party" class:rainbow onclick={closeParty} aria-label="All done! Tap to close" style:--star={starVar} style:--fx={`${floodFrom.x}%`} style:--fy={`${floodFrom.y}%`}>
@@ -418,7 +417,7 @@
 	.kids {
 		min-height: 100dvh;
 		box-sizing: border-box;
-		padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+		padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
 		/* No double-tap zoom, no text selection or iOS callout on long presses. */
 		touch-action: manipulation;
 		user-select: none;
@@ -478,7 +477,6 @@
 	}
 	.sound {
 		flex: none;
-		margin-left: auto;
 		width: 68px;
 		height: 68px;
 		padding: 0;
@@ -709,10 +707,11 @@
 		--glyph-bg: var(--star, var(--sun));
 		--glyph-bg-opacity: 0.5;
 	}
+	/* In the top bar, before the sound button (ADR-56), so the cards end square at the bottom. */
 	.exit {
-		position: fixed;
-		left: max(16px, env(safe-area-inset-left));
-		bottom: max(16px, env(safe-area-inset-bottom));
+		position: relative;
+		flex: none;
+		margin-left: auto;
 		overflow: hidden;
 		display: inline-flex;
 		align-items: center;
@@ -734,11 +733,10 @@
 	.exit {
 		isolation: isolate;
 	}
-	/* Phone (width only, ADR-53): the exit button sits after the last card instead of floating over it. */
+	/* Phone (width only, ADR-53). */
 	@media (max-width: 640px) {
 		.kids {
-			padding-bottom: calc(24px + env(safe-area-inset-bottom));
-			padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+			padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 		}
 		.kid {
 			min-height: 60px;
@@ -763,13 +761,6 @@
 			min-height: 56px;
 			padding: 8px 18px;
 			font-size: 1.15rem;
-		}
-		.exit {
-			position: relative;
-			left: auto;
-			bottom: auto;
-			display: flex;
-			margin: 28px auto 0;
 		}
 	}
 	.exit.on .fill {
