@@ -16,6 +16,13 @@ test('kid view: tap to tick, hold to undo, hold to leave', async ({ page }) => {
 	await page.goto('/planner/kids');
 	const card = page.locator('.step').first();
 	await expect(card).toBeVisible();
+	// ADR-57: on the iPad the cards fill the screen down to the bottom edge, with no scrolling.
+	const fill = await page.evaluate(() => {
+		const last = [...document.querySelectorAll('.step')].at(-1)!.getBoundingClientRect();
+		return { gap: innerHeight - last.bottom, scrolls: document.documentElement.scrollHeight > innerHeight };
+	});
+	expect(fill.scrolls).toBe(false);
+	expect(fill.gap).toBeLessThan(40);
 	// ADR-55: no pinch or double-tap zoom anywhere on the kid view.
 	await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /user-scalable=no/);
 	expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
