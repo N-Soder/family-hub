@@ -7,7 +7,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import { cue, releaseAudio, setSoundOn, soundOn, unlockAudio } from '$lib/kid-feedback';
 	import { KIDS_KEY } from '$lib/prefs';
-	import { STAR_COLOURS, starColourFor, type StarColour } from '$lib/star-colour';
+	import { STAR_COLOURS, starColourFor, starLabel, type StarColour } from '$lib/star-colour';
 	import type { PageProps } from './$types';
 	import { personTone, toneAt } from '$lib/tones';
 	let { data }: PageProps = $props();
@@ -59,7 +59,7 @@
 	// A grown-up can make this routine's star a rainbow from their phone (ADR-52). Only the big
 	// star and the one by "All done!"; the progress row stays yellow.
 	const rainbow = $derived(Boolean(routine?.rainbow));
-	const starName = $derived(rainbow ? 'Rainbow' : starColour[0].toUpperCase() + starColour.slice(1));
+	const starName = $derived(rainbow ? 'Rainbow' : starLabel(starColour));
 	// Halo and name shade for a rainbow: one calm colour from the set.
 	const starVar = $derived(rainbow ? 'var(--periwinkle)' : `var(--${starColour})`);
 	$effect(() => {
@@ -210,6 +210,23 @@
 		root.classList.add('kid-app');
 		const noSelect = (e: Event) => e.preventDefault();
 		document.addEventListener('selectstart', noSelect);
+		// No zooming (ADR-55): iPad Safari ignores user-scalable=no, so also cancel its pinch
+		// gestures and any two-finger move; touch-action below stops double-tap zoom.
+		const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+		const viewportWas = viewport?.content;
+		viewport?.setAttribute('content', `${viewportWas ?? 'width=device-width, initial-scale=1'}, maximum-scale=1, user-scalable=no`);
+		const noPinch = (e: Event) => e.preventDefault();
+		const noTwoFinger = (e: TouchEvent) => {
+			if (e.touches.length > 1) e.preventDefault();
+		};
+		const noCtrlZoom = (e: WheelEvent | KeyboardEvent) => {
+			if (!e.ctrlKey && !e.metaKey) return;
+			if (e instanceof WheelEvent || ['+', '=', '-', '_', '0'].includes(e.key)) e.preventDefault();
+		};
+		for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(g, noPinch, { passive: false });
+		document.addEventListener('touchmove', noTwoFinger, { passive: false });
+		addEventListener('wheel', noCtrlZoom, { passive: false });
+		addEventListener('keydown', noCtrlZoom);
 		try {
 			// This tablet now opens in the kid view until a grown-up leaves it (app.html).
 			localStorage.setItem(KIDS_KEY, 'on');
@@ -258,6 +275,11 @@
 		return () => {
 			root.classList.remove('kid-app');
 			document.removeEventListener('selectstart', noSelect);
+			if (viewport && viewportWas !== undefined) viewport.content = viewportWas;
+			for (const g of ['gesturestart', 'gesturechange', 'gestureend']) document.removeEventListener(g, noPinch);
+			document.removeEventListener('touchmove', noTwoFinger);
+			removeEventListener('wheel', noCtrlZoom);
+			removeEventListener('keydown', noCtrlZoom);
 			es.close();
 			removeEventListener('pointerdown', keepAwake);
 			removeEventListener('pointerup', unlockAudio, true);
@@ -387,6 +409,8 @@
 	:global(html.kid-app),
 	:global(html.kid-app body) {
 		overscroll-behavior: none;
+		/* Scroll only: no pinch or double-tap zoom (ADR-55). */
+		touch-action: pan-x pan-y;
 		user-select: none;
 		-webkit-user-select: none;
 		-webkit-touch-callout: none;
