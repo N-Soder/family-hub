@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { STAR_COLOURS } from '../../src/lib/star-colour';
+import { STAR_COLOURS, starLabel } from '../../src/lib/star-colour';
 
 // Kid view on a tablet (ADR-27): tap ticks and saves, a long press ticks before the lift, a quick tap on a done card does not untick,
 // a hold does; the tablet stays in kid view until a grown-up holds the exit button.
@@ -16,6 +16,9 @@ test('kid view: tap to tick, hold to undo, hold to leave', async ({ page }) => {
 	await page.goto('/planner/kids');
 	const card = page.locator('.step').first();
 	await expect(card).toBeVisible();
+	// ADR-55: no pinch or double-tap zoom anywhere on the kid view.
+	await expect(page.locator('meta[name="viewport"]')).toHaveAttribute('content', /user-scalable=no/);
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).touchAction)).toBe('pan-x pan-y');
 	// Start from not done (an earlier run may have ticked it).
 	if ((await card.getAttribute('aria-pressed')) === 'true') {
 		await card.focus();
@@ -96,9 +99,10 @@ test('kid view: a finished routine stays finished, and its "All done!" star keep
 	await expect(page.locator('.party .big svg')).toHaveAttribute('width', '300');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).animationName)).toContain('flood');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(colour);
-	// ADR-51: the colour's name is shown under the star, and again by "All done!" once it closes.
+	// ADR-51/55: the colour's name and its everyday colour ("Aqua blue") under the star, and again
+	// by "All done!" once it closes.
 	const name = (await page.locator('.party .cname').textContent())!;
-	expect(STAR_COLOURS.map((c) => `${c[0].toUpperCase()}${c.slice(1)}`)).toContain(name);
+	expect(STAR_COLOURS.map(starLabel)).toContain(name);
 
 	// Tap it away (past the guard against a stray tap).
 	await page.waitForTimeout(1700);

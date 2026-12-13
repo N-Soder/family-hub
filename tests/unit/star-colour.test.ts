@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { NO_REPEAT, STAR_COLOURS, starColourFor } from '../../src/lib/star-colour';
+import { NO_REPEAT, STAR_COLOURS, starColourFor, starLabel } from '../../src/lib/star-colour';
 
 const fakeStore = () => {
 	const m = new Map<string, string>();
@@ -56,5 +56,11 @@ describe('star colour', () => {
 		const css = readFileSync(new URL('../../src/lib/theme.css', import.meta.url), 'utf8');
 		expect(STAR_COLOURS).toHaveLength(12);
 		for (const c of STAR_COLOURS) expect(css).toMatch(new RegExp(`--${c}: #[0-9a-f]{6};`));
+	});
+
+	it('names each colour with its everyday colour (ADR-55)', () => {
+		expect(starLabel('aqua')).toBe('Aqua blue');
+		expect(starLabel('tomato')).toBe('Tomato red');
+		expect(starLabel('periwinkle')).toBe('Periwinkle purple');
 	});
 });
