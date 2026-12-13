@@ -7,6 +7,7 @@
 	import Glyph from '$lib/components/Glyph.svelte';
 	import { cue, releaseAudio, setSoundOn, soundOn, unlockAudio } from '$lib/kid-feedback';
 	import { KIDS_KEY } from '$lib/prefs';
+	import { kidColumns } from '$lib/kid-grid';
 	import { STAR_COLOURS, starColourFor, starLabel, type StarColour } from '$lib/star-colour';
 	import type { PageProps } from './$types';
 	import { personTone, toneAt } from '$lib/tones';
@@ -291,12 +292,39 @@
 	});
 
 	// The burst after the star lands: every star colour, not just this one's (ADR-48).
+	// The cards fill the screen (ADR-57): pick the columns that make them biggest for this many
+	// cards in the space left under the header. Until measured, CSS's auto-fill columns stand in.
+	let kidsEl = $state<HTMLElement>();
+	let gridEl = $state<HTMLElement>();
+	let columns = $state<number>();
+	$effect(() => {
+		const grid = gridEl;
+		const page = kidsEl;
+		const count = routine?.steps.length ?? 0;
+		if (!grid || !page) return;
+		const fit = () => {
+			const css = getComputedStyle(grid);
+			const min = parseFloat(css.getPropertyValue('--card-min')) || 230;
+			const gap = parseFloat(css.columnGap) || 0;
+			// Everything on the page but the cards stays as it is; the cards get the rest.
+			const height = innerHeight - (page.offsetHeight - grid.offsetHeight);
+			columns = kidColumns(count, grid.clientWidth, height, min, gap);
+		};
+		fit();
+		const ro = new ResizeObserver(fit);
+		ro.observe(page);
+		addEventListener('resize', fit);
+		return () => {
+			ro.disconnect();
+			removeEventListener('resize', fit);
+		};
+	});
 	const STARS = Array.from({ length: 18 }, (_, i) => ({ a: (i / 18) * 360, d: 200 + (i % 3) * 80, c: STAR_COLOURS[i % STAR_COLOURS.length] }));
 </script>
 
 <svelte:head><title>Family Hub · Kids</title></svelte:head>
 
-<div class="kids" oncontextmenu={(e) => e.preventDefault()} role="presentation">
+<div class="kids" bind:this={kidsEl} oncontextmenu={(e) => e.preventDefault()} role="presentation">
 	<header class="top">
 		{#if data.kids.length > 1}
 			<div class="who" role="tablist" aria-label="Who is ticking">
@@ -352,7 +380,7 @@
 			{/each}
 		</div>
 
-		<ul class="grid" class:picture={kid.picture}>
+		<ul class="grid" class:picture={kid.picture} bind:this={gridEl} style:grid-template-columns={columns ? `repeat(${columns}, minmax(0, 1fr))` : undefined}>
 			{#each routine.steps as s, i (s.id)}
 				{@const done = isDone(s)}
 				<li>
@@ -414,9 +442,12 @@
 		-webkit-user-select: none;
 		-webkit-touch-callout: none;
 	}
+	/* A column the height of the screen: the cards take whatever is left (ADR-57). */
 	.kids {
 		min-height: 100dvh;
 		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
 		padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
 		/* No double-tap zoom, no text selection or iOS callout on long presses. */
 		touch-action: manipulation;
@@ -544,14 +575,22 @@
 		margin: 0;
 		padding: 0;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+		--card-min: 230px;
+		grid-template-columns: repeat(auto-fill, minmax(var(--card-min), 1fr));
+		/* Rows share the screen's leftover height, never shorter than a card; past that it scrolls. */
+		flex: 1;
+		grid-auto-rows: minmax(var(--card-min), 1fr);
 		gap: 20px;
 	}
+	.grid > li {
+		display: flex;
+	}
 	.grid.picture {
-		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		--card-min: 260px;
 	}
 	.step {
 		position: relative;
+		flex: 1;
 		width: 100%;
 		min-height: 230px;
 		padding: 22px 16px 20px;
@@ -573,6 +612,8 @@
 		overflow: hidden;
 		--glyph-bg: var(--tone);
 		--glyph-bg-opacity: 0.35;
+		/* The picture grows with the card (ADR-57). */
+		container-type: size;
 	}
 	.step:active {
 		transform: translateY(6px) scale(0.98);
@@ -581,6 +622,13 @@
 	.icon {
 		display: grid;
 		color: var(--tone-ink);
+	}
+	.icon :global(svg) {
+		width: clamp(100px, 55cqh, 50cqw);
+		height: auto;
+	}
+	.picture .icon :global(svg) {
+		width: clamp(132px, 62cqh, 60cqw);
 	}
 	.title {
 		font-size: 1.7rem;
