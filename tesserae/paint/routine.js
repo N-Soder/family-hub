@@ -6,17 +6,14 @@
  * prepended by the page builder / sim. Checkboxes carry data-on-tap="@slotN", which
  * Tesserae resolves through the element's `actions` map (config origin).
  *
- * Home: the top half is today (one date + day type, the weather band, TODAY from every
- * calendar beside TO DO: urgent list items, overdue / due within a week / flagged Now, tap to
- * tick); the bottom half is the AGENDA (every day, empty ones as just the date) · a quiet footer.
- * Top right: the page strip when the buttons have more than one page to step through (none
- * since ADR-35: Home only). The wall has no touch (ADR-28). Routines: a tab
+ * Home (ADR-58): date and weather beside Today (events and due tasks) and the
+ * following days. The wall has no touch (ADR-28). Routines: a tab
  * per child or baby (showing progress) and the chosen one's
  * checklist, or a baby's day plan (a read-only timetable, SPEC §12.3, whose times follow the
  * ticks made on phones). Lists: the first two shared lists with a tap-to-tick box per item.
  * Rules (SPEC §8): black text, heavy outlines, no colour, no motion, legible at 2 m.
  * Look (docs/design.md): Storybook fonts, two-tone icons, soft grey rows, round tick boxes.
- * One date per screen, one heading style, one time format; past events drop off;
+ * One date per screen, one heading style, one time format; past events recede;
  * empty sections collapse; people are marked by their glyph, not by repeating names. */
 function fhEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -51,7 +48,7 @@ function fhPossessive(name) {
 function fhTitle(s) {
   return String(s == null ? '' : s).replace(/^[^\p{L}\p{N}]+/u, '').trim();
 }
-var FH_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+var FH_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 var FH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function fhTimeFmt(tz) {
@@ -85,8 +82,7 @@ function fhWhere(e) {
   var w = String((e && e.location) || '').split(/[,\n]/)[0].trim();
   return w ? '<span class="fh-loc"> \u00b7 ' + fhEsc(w) + '</span>' : '';
 }
-var FH_EV_ROW = 67; // px per event line (46 px text, 1.2 line height, 6 px padding)
-function fhToday(h, p, child, today, rows, always) {
+function fhToday(h, p, child, today, rows) {
   var evs = fhDedupe((today && today.events) || []);
   var now = Date.parse(p.generated_at) || Date.now();
   var t = fhTimeFmt(p.tz);
@@ -95,8 +91,8 @@ function fhToday(h, p, child, today, rows, always) {
   var allDay = evs.filter(function (e) { return e.all_day; });
   var timed = evs.filter(function (e) { return !e.all_day; })
     .sort(function (a, b) { return Date.parse(a.start) - Date.parse(b.start); });
-  if (!allDay.length && !timed.length) {
-    if (always) h.push('<section class="fh-sec">' + fhHeading('Today') + '<div class="fh-quiet">Nothing on today</div></section>');
+  if (!evs.length) {
+    if (!p.todo || !p.todo.items.length) h.push('<div class="fh-quiet">Nothing on today</div>');
     return;
   }
   var ended = function (e) { return Date.parse(e.end || e.start) <= now; };
@@ -106,18 +102,17 @@ function fhToday(h, p, child, today, rows, always) {
   var more = 0;
   if (upcoming.length > left) { more = upcoming.length - (left - 1); upcoming = upcoming.slice(0, left - 1); past = []; }
   else past = past.slice(Math.max(0, past.length - (left - upcoming.length)));
-  h.push('<section class="fh-sec">' + fhHeading('Today'));
   if (allDay.length) {
     h.push('<div class="fh-ev fh-allday"><span class="fh-when">All day</span><span class="fh-what">' +
       allDay.map(function (e) { return mark(e) + fhEsc(fhTitle(e.summary)); }).join('<i> \u00b7 </i>') + '</span></div>');
   }
+  var single = timed.length === 1 && !allDay.length;
   past.concat(upcoming).forEach(function (e) {
     var cls = ended(e) ? ' fh-past' : Date.parse(e.start) <= now ? ' fh-now' : '';
-    h.push('<div class="fh-ev' + cls + '"><span class="fh-when">' + (cls === ' fh-now' ? 'Now' : fhEsc(t(e.start))) + '</span>' +
+    h.push('<div class="fh-ev' + cls + (single ? ' fh-lead' : '') + '"><span class="fh-when">' + (cls === ' fh-now' ? 'Now' : fhEsc(t(e.start))) + '</span>' +
       '<span class="fh-what">' + mark(e) + fhEsc(fhTitle(e.summary)) + fhWhere(e) + '</span></div>');
   });
   if (more) h.push('<div class="fh-ev fh-more"><span class="fh-when"></span><span class="fh-what">+' + more + ' more later</span></div>');
-  h.push('</section>');
 }
 
 /* The child's checklist. The whole row is the tap target (owner, 2026-11-02: easier for small
@@ -152,18 +147,11 @@ function fhWeekday(iso) { // 0 = Mon, as FH_DAYS
   var x = String(iso).split('-');
   return (new Date(Date.UTC(+x[0], +x[1] - 1, +x[2])).getUTCDay() + 6) % 7;
 }
-function fhComingUp(h, p, child, r, week, fill, agenda) {
-  // fill: a strip between TODAY and the checklist; it disappears when no day fits.
-  // agenda (home): every day, empty ones as just the date, up to 4 lines each, plus dated list items.
-  if (fill && !(week && week.days)) return;
+function fhAgenda(h, p, week) {
   var dueOn = {};
-  if (agenda) (p.agenda_due || []).forEach(function (d) { (dueOn[d.date] = dueOn[d.date] || []).push(d.title); });
-  var perDay = agenda ? 4 : 2;
-  var meta = [];
-  child = child || {};
-  if (r && r.all_done) meta.push(fhGlyph('check', 36) + ' ' + fhEsc(r.name) + ' done');
-  if (child.next) meta.push('Next: ' + fhEsc(child.next.name) + ' ' + fhEsc(child.next.start));
-  h.push('<section class="fh-sec fh-grow fh-fit' + (fill ? ' fh-fill' : '') + (agenda ? ' fh-agenda' : '') + '">' + fhHeading(agenda ? 'Agenda' : 'Coming up', fill ? '' : meta.join(' · ')));
+  (p.agenda_due || []).forEach(function (d) { (dueOn[d.date] = dueOn[d.date] || []).push(d.title); });
+  var perDay = 4;
+  h.push('<section class="fh-agenda">');
   var all = (week && week.days) || [];
   var ti = -1;
   all.forEach(function (d, i) { if (d.is_today) ti = i; });
@@ -181,23 +169,20 @@ function fhComingUp(h, p, child, r, week, fill, agenda) {
     var lines = evs.map(function (e) {
       return '<div class="fh-wk-ev">' + (e.all_day ? '' : '<b>' + fhEsc(t(e.start)) + '</b> ') + fhEsc(fhTitle(e.summary)) + fhWhere(e) + '</div>';
     }).concat((dueOn[date] || []).map(function (title) {
-      return '<div class="fh-wk-ev fh-wk-due">' + fhGlyph('list', 38) + fhEsc(title) + '</div>';
+      return '<div class="fh-wk-ev fh-task">' + fhEsc(title) + '</div>';
     }));
     // Empty days show too, as just the date (owner 2026-11-14, as COMING UP always has): a gap
     // in the dates read as a missing day.
-    if (lines.length > perDay) {
-      // The last line shown says how many more.
-      var extra = lines.length - perDay;
-      lines = lines.slice(0, perDay);
-      lines[perDay - 1] = lines[perDay - 1].replace(/<\/div>$/, '<i> +' + extra + ' more</i></div>');
-    }
+    var extra = lines.length - perDay;
+    lines = lines.slice(0, perDay);
     var parts = date.split('-');
-    h.push('<div class="fh-wk-row"><div class="fh-wk-day"><b>' + FH_DAYS[fhWeekday(date)] + '</b><span>' + Number(parts[2]) + ' ' +
-      FH_MONTHS[Number(parts[1]) - 1] + '</span></div><div class="fh-wk-evs">' + lines.join('') + '</div></div>');
+    var label = FH_DAYS[fhWeekday(date)] + ' ' + Number(parts[2]);
+    if (Number(parts[2]) === 1) label += ' ' + FH_MONTHS[Number(parts[1]) - 1];
+    if (extra > 0) label += ' · +' + extra + ' more';
+    h.push('<div class="fh-wk-row"><div class="fh-wk-day">' + label + '</div>' + lines.join('') + '</div>');
     shown++;
   });
-  if (!shown && fill) { h.pop(); return; }
-  if (!shown) h.push('<div class="fh-quiet">' + (week && week.error ? 'Calendar unavailable' : (week ? 'Nothing on in the next few weeks' : (agenda ? 'The agenda shows here on the wall' : 'The week shows here on the wall'))) + '</div>');
+  if (!shown) h.push('<div class="fh-quiet">' + (week && week.error ? 'Calendar unavailable' : (week ? 'Nothing coming up' : 'The agenda shows here on the wall')) + '</div>');
   h.push('</section>');
 }
 
@@ -214,7 +199,7 @@ function fhWaves(n) {
     var x = n === 3 ? [8, 2, 6][i] : 4;
     g += '<path d="M' + x + ' ' + ys[i] + 'q9 -8 18 0t18 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>';
   }
-  return '<svg width="50" height="40" viewBox="0 0 50 40" aria-hidden="true">' + g + '</svg>';
+  return '<svg width="52" height="40" viewBox="0 0 50 40" aria-hidden="true">' + g + '</svg>';
 }
 function fhChip(level, inner) {
   return '<span class="fh-chip' + (level === 3 ? ' hot' : level === 1 ? ' quiet' : '') + '">' + inner + '</span>';
@@ -225,11 +210,11 @@ function fhWeather(h, p) {
   h.push('<section class="fh-wx">' + w.blocks.map(function (b) {
     var chips = [];
     if (b.wind) chips.push(fhChip(b.wind.level, '<b>' + fhEsc(b.wind.from) + '</b><i></i>' + fhWaves(b.wind.level)));
-    if (b.rain) chips.push(fhChip(b.rain.level === 3 ? 3 : 2, fhGlyph('rainHigh', 36, b.rain.level === 3 ? 'white' : '') + Number(b.rain.pct) + '%'));
-    if (b.uv) chips.push(fhChip(b.uv.level === 3 ? 3 : 2, fhGlyph('sun', 36, b.uv.level === 3 ? 'white' : '') + 'UV ' + Number(b.uv.index)));
+    if (b.rain) chips.push(fhChip(b.rain.level === 3 ? 3 : 2, fhGlyph('rainHigh', 40, b.rain.level === 3 ? 'white' : '') + Number(b.rain.pct) + '%'));
+    if (b.uv) chips.push(fhChip(b.uv.level === 3 ? 3 : 2, fhGlyph('sun', 40, b.uv.level === 3 ? 'white' : '') + 'UV ' + Number(b.uv.index)));
     return '<div class="fh-wx-b"><div class="fh-wx-when"><b>' + fhEsc(b.name) + '</b><small>' + fhEsc(b.hours) + '</small></div>' +
-      '<div class="fh-wx-sky">' + fhGlyph(b.icon, 104) + '<b>' + Number(b.temp) + '°</b></div>' +
-      '<div class="fh-wx-word">' + fhEsc(b.label) + '</div><div class="fh-wx-chips">' + chips.join('') + '</div></div>';
+      '<div class="fh-wx-sky">' + fhGlyph(b.icon, 88) + '<b>' + Number(b.temp) + '°</b>' +
+      '<div class="fh-wx-word">' + fhEsc(b.label) + '</div></div><div class="fh-wx-chips">' + chips.join('') + '</div></div>';
   }).join('') + '</section>');
 }
 
@@ -260,24 +245,15 @@ function fhRoutinesNav(L, p) {
     fhGlyph('sun', 52) + '<span>Routines' + (n.sub ? '<small>' + fhEsc(n.sub) + '</small>' : '') + '</span></div>';
 }
 
-/* TO DO on home: urgent list items to read, not tap (owner, 2026-11-02: ticking is on the Lists
- * screen). A bullet each; due ones carry a chip, late ones are black. */
-function fhTodo(h, L, p) {
-  var V = L.home;
-  var T = p.todo || { items: [], more: 0 };
-  var open = T.items.filter(function (i) { return !i.done; }).length + (T.more || 0);
-  h.push('<section class="fh-sec">' + fhHeading('To do', open ? open + ' left' : ''));
-  if (!T.items.length) h.push('<div class="fh-quiet">Nothing urgent</div>');
-  T.items.forEach(function (it) {
-    h.push('<div class="fh-row fh-li fh-td' + (it.done ? ' done' : '') + '" style="height:' + V.rowH +
-      'px;margin-bottom:' + V.gap + 'px;gap:22px">');
-    h.push('<div class="fh-dot"></div>');
-    h.push('<div class="fh-t" style="font-size:' + V.title + 'px">' + fhEsc(it.title) + '</div>');
-    if (it.due) h.push('<div class="fh-due' + (it.late ? ' late' : '') + '">' + fhEsc(it.due) + '</div>');
-    h.push('</div>');
+function fhTodo(h, todo) {
+  if (!todo || !todo.items.length) return;
+  h.push('<div class="fh-tasks">');
+  todo.items.forEach(function (it) {
+    h.push('<div class="fh-task"><span>' + fhEsc(it.title) + '</span>' +
+      (it.late ? '<b>Overdue</b>' : '') + '</div>');
   });
-  if (T.more) h.push('<div class="fh-quiet">+' + T.more + ' more on the phone</div>');
-  h.push('</section>');
+  if (todo.more) h.push('<div class="fh-quiet">+' + todo.more + ' more on the phone</div>');
+  h.push('</div>');
 }
 
 /* The routines screen's tabs: one per child or baby, with progress; the one shown is black. */
@@ -396,8 +372,6 @@ function paintWall(root, data, opts) {
     '.fh-date{font-size:80px;line-height:1.05;letter-spacing:-1px;' + fhSerif(650) + '}' +
     '.fh-day{display:flex;align-items:center;gap:14px;font-size:40px;color:#333;margin-top:8px}' +
     '.fh-sec{margin-top:' + L.gap + 'px}' +
-    '.fh-grow{flex:1;min-height:0;display:flex;flex-direction:column}' +
-    '.fh-fit{overflow:hidden}' +
     '.fh-bottom{margin-top:auto;padding-top:' + L.gap + 'px}' +
     '.fh-h{display:flex;align-items:baseline;justify-content:space-between;gap:24px;font-size:52px;line-height:1;' +
     'padding-bottom:6px;margin-bottom:14px;' + fhSerif(650) + '}' +
@@ -419,15 +393,7 @@ function paintWall(root, data, opts) {
     '.fh-g{flex:none;display:flex;align-items:center;justify-content:center}' +
     '.fh-t{flex:1;min-width:0;line-height:1.05;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + fhSans(600) + '}' +
     '.fh-row.done .fh-t{color:#999;text-decoration:line-through;text-decoration-thickness:6px;' + fhSans(500) + '}' +
-    '.fh-wk-row{display:flex;align-items:center;gap:28px;padding:14px 0;border-bottom:2px solid #cccccc}' +
-    '.fh-wk-day{flex:none;width:190px;display:flex;flex-direction:column}' +
-    '.fh-wk-day b{font-size:46px;line-height:1;' + fhSerif(650) + '}' +
-    '.fh-wk-day span{font-size:30px;color:#555;margin-top:6px}' +
-    '.fh-wk-evs{flex:1;min-width:0}' +
-    '.fh-wk-ev{font-size:42px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.fh-wk-ev b{' + fhSans(700) + '}' +
-    '.fh-loc{color:#777}' +
-    '.fh-wk-ev i{font-style:normal;color:#666}' +
+    '.fh-wk-ev{font-size:44px;line-height:1.36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.fh-quiet{font-size:40px;color:#666;padding:20px 0}' +
     '.fh-due{flex:none;font-size:38px;' + fhSans(600) + 'color:#444;padding:6px 18px;border-radius:999px;background:#fff}' +
     '.fh-due.late{background:#000;color:#fff}' +
@@ -461,34 +427,48 @@ function paintWall(root, data, opts) {
     '.fh-pdone .fh-ptime small{color:#999}' +
     '.fh-pnext{background:#000;color:#fff;border-radius:24px;border-bottom-color:#000}' +
     '.fh-pnext .fh-ptime small{color:#fff}' +
-    '.fh-top{flex:none;max-height:' + L.home.topH + 'px;display:flex;flex-direction:column;overflow:hidden}' +
-    '.fh-top .fh-cols{flex:none}.fh-top .fh-col:first-child{flex:1.2 1 0}' +
-        '.fh-wx{flex:none;display:grid;grid-template-columns:repeat(4,1fr);margin-top:28px;padding:24px 0 26px;border-radius:36px;background:#eeeeee}' +
-    '.fh-wx-b{min-width:0;display:flex;flex-direction:column;gap:8px;padding:0 24px;border-left:3px solid #cccccc}' +
-    '.fh-wx-b:first-child{border-left:0}' +
-    '.fh-wx-when{display:flex;align-items:baseline;gap:12px;white-space:nowrap}' +
-    '.fh-wx-when b{font-size:36px;' + fhSans(700) + '}.fh-wx-when small{font-size:28px;color:#444;' + fhSans(500) + '}' +
-    '.fh-wx-sky{display:flex;align-items:center;gap:12px;height:104px}' +
+    '.fh[data-screen=home]{display:grid;grid-template-columns:' + L.home.sidebar + 'px 1fr;gap:50px;padding:0 50px 0 0;' + fhSans(400) + '}' +
+    '.fh-side{display:flex;flex-direction:column;background:#eee;padding:44px 38px 30px;min-height:0}' +
+    '.fh-weekday{font-size:76px;letter-spacing:-3px;' + fhSans(700) + '}' +
+    '.fh-number{font-size:270px;line-height:.95;letter-spacing:-20px;margin-left:-12px;' + fhSans(650) + '}' +
+    '.fh-month{font-size:62px;letter-spacing:-1px;' + fhSans(500) + '}' +
+    '.fh-side .fh-day{flex:none;font-size:42px;color:#000;white-space:nowrap;overflow:hidden}' +
+    '.fh-side .fh-day span{overflow:hidden;text-overflow:ellipsis}' +
+    '.fh-updated{margin-top:auto;padding-top:10px;color:#555;font-size:30px}' +
+    '.fh-wx{display:flex;flex-direction:column;flex:1;margin-top:38px}' +
+    '.fh-wx-b{flex:auto;display:flex;flex-direction:column;justify-content:center;padding:8px 0;border-top:3px solid #999}' +
+    '.fh-compact .fh-number{font-size:212px}' +
+    '.fh-compact .fh-wx{margin-top:18px}' +
+    '.fh-compact .fh-wx-sky{margin:0 0 4px}' +
+    '.fh-wx-b:first-child,.fh-wk-row:first-child{border-top:6px solid #000}' +
+    '.fh-wx-when{display:flex;align-items:baseline;justify-content:space-between;white-space:nowrap}' +
+    '.fh-wx-when b{font-size:42px;' + fhSans(650) + '}.fh-wx-when small{font-size:34px;color:#444}' +
+    '.fh-wx-sky{display:flex;align-items:center;gap:12px;height:100px;margin:6px 0 14px}' +
     '.fh-wx-sky svg{flex:none}' +
-    '.fh-wx-sky b{font-size:100px;line-height:1;letter-spacing:-3px;' + fhSerif(650) + '}' +
-    '.fh-wx-word{font-size:32px;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + fhSans(600) + '}' +
-    '.fh-wx-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}' +
-    '.fh-chip{display:inline-flex;align-items:center;gap:10px;height:56px;padding:0 16px 0 12px;box-sizing:border-box;border:4px solid #000;border-radius:28px;background:#fff;color:#000;font-size:30px;white-space:nowrap;' + fhSans(700) + '}' +
-    '.fh-chip b{padding-left:6px;' + fhSans(700) + '}' +
-    '.fh-chip i{display:block;width:4px;height:32px;border-radius:2px;background:currentColor}' +
+    '.fh-wx-sky b{font-size:84px;line-height:1;letter-spacing:-3px;' + fhSans(650) + '}' +
+    '.fh-wx-word{font-size:32px;line-height:1.08;color:#333;margin-left:auto;' + fhSans(500) + '}' +
+    '.fh-wx-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px}' +
+    '.fh-chip{display:flex;align-items:center;justify-content:center;gap:10px;height:62px;border:4px solid #000;border-radius:32px;background:#fff;color:#000;font-size:32px;white-space:nowrap;' + fhSans(700) + '}' +
+    '.fh-chip i{width:4px;height:32px;background:currentColor}' +
     '.fh-chip.hot{background:#000;color:#fff}' +
-    '.fh-chip.quiet{border-color:#999999;color:#777777}' +
-'.fh-arrow{display:inline-flex;flex:none}' +
-    '.fh-wk-due{display:flex;align-items:center;gap:10px}' +
-    '.fh-agenda .fh-wk-ev{line-height:1.3}' +
-    '.fh-cols{display:flex;gap:' + L.home.colGap + 'px;align-items:flex-start}' +
-    '.fh-col{flex:1 1 0;min-width:0}' +
-    '.fh-col .fh-ev{font-size:40px;padding:5px 0}' +
-    '.fh-col .fh-when{width:180px}' +
-    '.fh-td{padding:0 4px;border-radius:0;background:none;border-bottom:3px solid #ddd}' +
-    '.fh-td .fh-due{font-size:32px;padding:4px 14px;background:#eee}.fh-td .fh-due.late{background:#000;color:#fff}' +
-    '.fh-dot{flex:none;width:18px;height:18px;border-radius:50%;background:#000}' +
-    '.fh-td.done .fh-dot{background:#999}' +
+    '.fh-chip.quiet{border-color:#777;color:#444}' +
+    '.fh-planner{display:flex;flex-direction:column;min-width:0;min-height:0;padding:56px 0 30px}' +
+    '.fh-planner .fh-h,.fh-wk-day{text-transform:uppercase;letter-spacing:4px;font-size:36px;' + fhSans(700) + '}' +
+    '.fh-planner .fh-when{width:196px;font-size:40px}' +
+    '.fh-lead{display:block;margin-bottom:12px}' +
+    '.fh-lead .fh-when{display:block;width:auto;font-size:50px;margin-bottom:12px}' +
+    '.fh-lead .fh-what{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;font-size:72px;line-height:1.09;letter-spacing:-2px;' + fhSans(600) + '}' +
+    '.fh-loc{font-size:34px;color:#444;' + fhSans(400) + '}' +
+    '.fh-tasks{margin-top:20px;font-size:46px;line-height:1.4;' + fhSans(500) + '}' +
+    '.fh-task:before{content:"";display:inline-block;width:30px;height:30px;border:4px solid;border-radius:6px;margin-right:20px;vertical-align:-3px;flex:none}' +
+    '.fh-tasks .fh-task{display:flex;align-items:center;margin-top:8px}' +
+    '.fh-task span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.fh-task:nth-last-child(-n+2):first-child span,.fh-task:nth-child(2):last-child span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere}' +
+    '.fh-task b{margin-left:auto;background:#000;color:#fff;padding:4px 16px;border-radius:8px;font-size:32px;' + fhSans(700) + '}' +
+    '.fh-agenda{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;margin-top:40px}' +
+    '.fh-wk-row{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;padding:16px 0;border-top:3px solid #999}' +
+    '.fh-wk-day{font-size:32px;color:#444;margin-bottom:12px}' +
+    '.fh-wk-ev b{display:inline-block;min-width:174px;font-size:38px;font-variant-numeric:tabular-nums;' + fhSans(650) + '}' +
     '.fh-tabs{display:flex;gap:20px;margin-top:' + L.gap + 'px}' +
     '.fh-tab{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:18px;height:120px;padding:0 28px;border:5px solid #000;border-radius:60px;font-size:50px;' + fhSans(700) + '}' +
     '.fh-tab span{display:flex;flex-direction:column;line-height:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
@@ -541,68 +521,43 @@ function paintWall(root, data, opts) {
     return;
   }
 
-  // One date; the day type underneath ("Daycare day") when there is one.
-  h.push('<div class="fh-top"><header class="fh-head"><div><div class="fh-date">' + fhEsc(p.date_label) + '</div>');
+  // date_label is the household day, formatted as weekday, number and month.
+  var date = String(p.date_label || '').split(/\s+/);
+  h.push('<aside class="fh-side"><div class="fh-weekday">' + fhEsc(date[0]) + '</div>' +
+    '<div class="fh-number">' + fhEsc(date[1]) + '</div><div class="fh-month">' + fhEsc(date[2]) + '</div>');
   if (child && child.today.day_type) {
-    h.push('<div class="fh-day">' + (child.today.glyph ? fhGlyph(child.today.glyph, 48) : '') + '<span>' + fhEsc(child.today.day_type) + ' day</span></div>');
+    h.push('<div class="fh-day">' + (child.today.glyph ? fhGlyph(child.today.glyph, 46) : '') + '<span>' + fhEsc(child.today.day_type) + ' day</span></div>');
   }
-  h.push('</div>' + fhPages(p) + '</header>');
   fhWeather(h, p);
-
-  // TODAY beside TO DO, filling the rest of the top half; TODAY shows as many lines as fit.
-  var V = L.home;
-  var todayRows = Math.max(4, Math.floor((V.todoSlots * (V.rowH + V.gap) + (p.weather ? 0 : 190)) / 58));
-  h.push('<div class="fh-cols"><div class="fh-col">');
-  if (data && data.today) fhToday(h, p, child, data.today, todayRows, true);
-  else if (opts.calendarPlaceholder) h.push('<section class="fh-sec">' + fhHeading('Today') + '<div class="fh-quiet">Calendar shows here on the wall</div></section>');
-  h.push('</div><div class="fh-col">');
-  fhTodo(h, L, p);
-  h.push('</div></div></div>');
-  fhComingUp(h, p, null, null, data && data.week, false, true);
-
-  h.push('<div class="fh-foot"><span>' + footLeft + '</span><span>Any side button refreshes</span></div>');
-  h.push('</div>');
+  h.push('<div class="fh-updated">' + (hub.stale ? '<span class="fh-warn">Hub offline</span><br>' : '') +
+    'Updated ' + fhEsc(p.updated_label) + '</div></aside>');
+  h.push('<div class="fh-planner">' + fhHeading('Today'));
+  if (data && data.today) fhToday(h, p, child, data.today, 7);
+  else h.push('<div class="fh-quiet">' + (opts.calendarPlaceholder ? 'Calendar shows here on the wall' : 'Calendar unavailable') + '</div>');
+  fhTodo(h, p.todo);
+  fhAgenda(h, p, data && data.week);
+  h.push('</div></div>');
   root.innerHTML = h.join('');
-  fhFitDate(root);
-  fhGrowDay(root, L);
+
+  var weekday = root.querySelector('.fh-weekday');
+  if (weekday && weekday.offsetWidth) {
+    for (var size = 74; size >= 52 && weekday.scrollWidth > weekday.offsetWidth; size -= 2) {
+      weekday.style.fontSize = size + 'px';
+    }
+  }
+  var side = root.querySelector('.fh-side');
+  if (side && side.scrollHeight > side.clientHeight) side.classList.add('fh-compact');
   fhFit(root);
 }
 
-/** Option A (owner 2026-11-11): the day takes the room it needs. TODAY and TO DO grow (CSS zoom,
- * up to ×1.3) while the top half stays within `home.topH`; the agenda below takes the rest, so
- * there is no gap on a quiet day. The date and the weather band never scale. */
-function fhGrowDay(root, L) {
-  var top = root.querySelector('.fh-top');
-  var cols = top && top.querySelector('.fh-cols');
-  if (!cols || !top.offsetHeight) return; // no layout (tests)
-  var k = 1;
-  while (k < 1.3) {
-    cols.style.zoom = (k + 0.05).toFixed(2);
-    if (top.scrollHeight > L.home.topH) break;
-    k += 0.05;
-  }
-  cols.style.zoom = k.toFixed(2);
-}
-
-/** Keep the date on one line: with two buttons beside it a long date ("Wednesday 30 September")
- * would wrap and push the page down, so step its size down until it fits (80 px → at least 56). */
-function fhFitDate(root) {
-  var d = root.querySelector('.fh-date');
-  if (!d || !d.offsetHeight) return; // offsetHeight: layout pixels, unaffected by the sim's scaling
-  var size = 80;
-  while (size > 56 && d.offsetHeight > size * 1.3) {
-    size -= 4;
-    d.style.fontSize = size + 'px';
-  }
-}
-
-/** Drop the COMING UP days that don't fit (whole days, never half a row). The strip above
- * the checklist goes entirely when no day fits; the full view keeps its heading. */
+/** Keep complete days. The remaining flex rows share the space left by Today. */
 function fhFit(root) {
-  var sec = root.querySelector('.fh-fit');
+  var sec = root.querySelector('.fh-agenda');
   if (!sec || !sec.getBoundingClientRect) return;
   var bottom = sec.getBoundingClientRect().bottom;
   var rows = sec.querySelectorAll('.fh-wk-row');
-  for (var i = rows.length - 1; i >= 0; i--) if (rows[i].getBoundingClientRect().bottom > bottom + 1) rows[i].remove();
-  if (sec.classList.contains('fh-fill') && !sec.querySelector('.fh-wk-row')) sec.remove();
+  for (var i = rows.length - 1; i >= 0; i--) {
+    if (rows[i].getBoundingClientRect().bottom <= bottom + 1) break;
+    rows[i].remove();
+  }
 }

@@ -6,11 +6,11 @@ SvelteKit + SQLite app that drives a Seeed reTerminal E1003 (10.3" 16-grey e-pap
 for the kids. No cloud, no subscription.
 
 <p align="center">
-  <img src="docs/screenshots/wall.png" alt="The e-paper wall: date, weather in four blocks, today's events, to-dos and the week's agenda" width="420">
+  <img src="docs/screenshots/wall-planner.png" alt="The e-paper wall: date, weather in four blocks, today's events, to-dos and the week's agenda" width="420">
   &nbsp;
   <img src="docs/screenshots/ipad-kid-view.png" alt="Kid view on an iPad: large picture cards for each morning routine step, two already ticked" width="420">
 </p>
-<p align="center"><em>The wall as Tesserae renders it (1404×1872), and the kid view on an iPad.</em></p>
+<p align="center"><em>The wall painter with sample data (1404×1872), and the kid view on an iPad.</em></p>
 
 <p align="center">
   <img src="docs/screenshots/phone-home.png" alt="Planner home on a phone: routines now, today's events, weather, to-dos" width="200">
@@ -23,8 +23,8 @@ for the kids. No cloud, no subscription.
 ## What it does
 
 - **Wall** (e-paper): the date and day type, weather in four blocks (morning, midday, arvo,
-  evening), today's calendar, urgent to-dos, and the coming week. Read-only; the side buttons
-  refresh it, and it repaints within seconds of a change made on a phone.
+  evening), today's events and due or overdue tasks, then upcoming days with tasks on their due dates.
+  The wall is read-only. The side buttons refresh it.
 - **Kid view** (any tablet): each child's morning and bedtime routine as large picture cards.
   Tap to tick, hold to undo, with sounds; a grown-up holds a button to leave.
 - **Planner** (phones and tablets, PWA; bottom tabs on a phone, header links and two columns

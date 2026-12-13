@@ -53,6 +53,18 @@ describe('home: weather blocks', () => {
 });
 
 describe('home: agenda', () => {
+	it('places tasks under the correct heading and keeps the timestamp in the sidebar', () => {
+		const payload = {
+			date_label: 'Saturday 14 November', updated_label: '6:15 am',
+			todo: { items: [{ title: 'Books', late: true }, { title: 'Sheets' }] },
+			agenda_due: [{ date: '2026-11-15', title: 'Oil the gate' }]
+		};
+		const html = paint(payload, { today: { events: [] }, week: { days: [{ date: '2026-11-15' }] } });
+		expect(html).toMatch(/Updated 6:15 am.*<\/aside>.*Today.*Books.*Overdue.*Sheets.*Sunday 15.*Oil the gate/);
+		expect(html).not.toMatch(/Nothing on today|Any side button|>To do</);
+		expect(paint(payload, { hub: { payload, stale: true } })).toContain('Hub offline');
+	});
+
 	it('lists every day after today, empty ones as just the date', async () => {
 		const ev = { summary: 'Dentist', start: '2026-11-17T15:30:00+08:00', all_day: false };
 		const week = { days: [
@@ -63,8 +75,8 @@ describe('home: agenda', () => {
 		] };
 		const html = await home(null, { week, today: { events: [] } });
 		expect(html.match(/class="fh-wk-row"/g)).toHaveLength(3);
-		expect(html).toContain('15 Nov');
-		expect(html).toContain('16 Nov');
+		expect(html).toContain('Sunday 15');
+		expect(html).toContain('Monday 16');
 		expect(html).toContain('Dentist');
 	});
 });

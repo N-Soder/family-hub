@@ -174,6 +174,7 @@ Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index a
   in place: `details.fold`.
 
 ## On e-paper (verified on Tesserae 0.475.0, architecture §8 S8; in `tesserae/paint/routine.js`)
+- Home (ADR-58) uses Outfit throughout. The sidebar is 470 px wide with two equal chip columns. Wind comes first, followed by rain and UV when present. The third chip starts at the left. The agenda uses day headings and square task markers.
 - Icons: front layer `#000`, back layer flat `#AAAAAA` (grey step 10). Never `opacity`: the
   Floyd–Steinberg dither turns it into speckle. Outline at least 3 device px; below ~48 px use
   Phosphor bold for the outline with the duotone back layer.
@@ -182,7 +183,7 @@ Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index a
   internet for that one fetch. `/sim` gets the same names from `src/lib/wall-fonts.css`. In wall CSS keep `font-weight: 400`
   and set weight with `font-variation-settings` (`'wght' 650, 'SOFT' 100, 'WONK' 1` for
   Fraunces; `fhSerif` / `fhSans` in the painter), and set `font-weight` too so the fallback
-  (Atkinson) still gets bold. Text at weight 500 or more.
+  (Atkinson) still gets bold. Home uses weight 400 for event names and heavier weights for times and headings.
 - Wall greys: icon back layer `#aaa`, done icon `#999` on `#ddd`, rows `#eee`, rules `#ccc`.
   Every grey is a multiple of 17, so it lands flat.
 - Check the outcome in `render_preview` and on the panel: grey 10/11 contrast, patch size when
