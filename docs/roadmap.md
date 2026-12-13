@@ -6,6 +6,10 @@ file truthful; it is the one place that says what exists.
 Status 2026-10-24: **Stage 0 done, Stage 1 done** (Definition of done verified on a clean
 `docker compose up`). Tesserae pinned at 0.475.0; no upgrades yet.
 
+## Wall update · 2026-12-13
+
+- Built the two-column week planner (ADR-58). Checked the Direct simulator and the generated painter with sample calendar and weather data in Orca. E1003 contrast and fit on glass remain unverified.
+
 ## Stage 0 — Spikes on a running Tesserae (no hardware) ✅
 All six passed; results and two Tesserae limitations (S3b patch reverts, S3c region maps on
 MCP pushes) in `docs/architecture.md` §8.

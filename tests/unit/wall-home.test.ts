@@ -6,7 +6,7 @@ import { buildPayload, latestSnapshot, MEMBER_SLOTS, renderForDevice, ROUTINES_S
 import { applyWallTap, resetItemTaps } from '../../src/lib/server/domain/toggle';
 import { LISTS_IDLE_MS, WallScreens } from '../../src/lib/server/domain/screens';
 
-// The wall's home screen (ADR-25): TODAY beside TO DO, the week below; the checklists are
+// The wall's home screen (ADR-58): Today includes due tasks; the checklists are
 // behind the Routines button, one tab per child.
 
 const NOON = perth('2026-11-02', '12:00'); // Monday; no routine running
@@ -27,29 +27,28 @@ async function setup() {
 beforeEach(() => resetItemTaps());
 
 describe('home: TO DO', () => {
-	it('shows overdue, due within a week and flagged Now items from to-do lists, not shopping or later ones', async () => {
+	it('shows only tasks due today or overdue, excluding undated flags and shopping', async () => {
 		const { db, todo, shop, render } = await setup();
 		const add = (title: string, list = todo) => addItem(db, list, title, NOON).itemId;
 		setSchedule(db, add('Gutters'), { due: '2026-10-28', repeat: yearly, leadDays: null }, NOON);
 		setSchedule(db, add('Dentist'), { due: '2026-11-06', repeat: null, leadDays: null }, NOON);
 		setSchedule(db, add('Rego'), { due: '2026-11-20', repeat: null, leadDays: null }, NOON); // more than a week away
 		setNow(db, add('Gate latch'), true, NOON);
-		add('Paint the fence'); // no date, not flagged
-		setNow(db, add('Milk', shop), true, NOON); // shopping stays on the lists screen
+		setSchedule(db, add('Paint the fence'), { due: '2026-11-02', repeat: null, leadDays: null }, NOON);
+		setSchedule(db, add('Milk', shop), { due: '2026-11-02', repeat: null, leadDays: null }, NOON); // shopping stays on the lists screen
 		const home = render(NOON);
 		expect(home.screen).toBe('home');
 		expect(home.todo?.items.map((i) => [i.title, i.due, i.late])).toEqual([
 			['Gutters', '5 days late', true],
-			['Dentist', 'In 4 days', false],
-			['Gate latch', null, false]
+			['Paint the fence', 'Today', false]
 		]);
 		expect(home.slots).toEqual([]); // no checklist on home
 	});
 
-	it('is read-only: no tap targets, and an item ticked elsewhere shows struck through', async () => {
+	it('is read-only: no tap targets, and an item ticked elsewhere leaves Today immediately', async () => {
 		const { db, todo, render, screens } = await setup();
 		const gate = addItem(db, todo, 'Gate latch', NOON).itemId;
-		setNow(db, gate, true, NOON);
+		setSchedule(db, gate, { due: '2026-11-02', repeat: null, leadDays: null }, NOON);
 		const home = render(NOON);
 		expect(home.todo?.items).toMatchObject([{ title: 'Gate latch', done: false }]);
 		expect(home.slots.filter((s) => 'itemId' in s)).toEqual([]);
@@ -57,14 +56,14 @@ describe('home: TO DO', () => {
 		expect(getItem(db, gate)!.doneAt).toBeNull();
 		const key = wallViewKey(db, 'home', { now: NOON });
 		setItemDone(db, gate, true, 'planner', NOON); // ticked on the Lists screen or the phone
-		expect(render(at(1000)).todo?.items).toMatchObject([{ title: 'Gate latch', done: true }]);
+		expect(render(at(1000)).todo?.items).toEqual([]);
 		expect(wallViewKey(db, 'home', { now: at(1000) })).not.toBe(key);
 		expect(render(at(WALL_TICK_GRACE_MS + 11_000)).todo?.items).toEqual([]);
 	});
 
 	it(`keeps ${TODO_SLOTS} rows; a longer list ends in "+N more"`, async () => {
 		const { db, todo, render } = await setup();
-		for (let i = 1; i <= TODO_SLOTS + 2; i++) setNow(db, addItem(db, todo, `Job ${i}`, NOON).itemId, true, at(i));
+		for (let i = 1; i <= TODO_SLOTS + 2; i++) setSchedule(db, addItem(db, todo, `Job ${i}`, NOON).itemId, { due: '2026-11-02', repeat: null, leadDays: null }, at(i));
 		const home = render(NOON);
 		expect(home.todo?.items).toHaveLength(TODO_SLOTS - 1);
 		expect(home.todo?.more).toBe(3);
@@ -80,15 +79,17 @@ describe('home: weather and agenda', () => {
 		expect(wallViewKey(db, 'home', { now: NOON, weather: w })).not.toBe(wallViewKey(db, 'home', { now: NOON, weather: { ...w, uv: 10 } }));
 	});
 
-	it('lists dated to-dos due after the To do week, up to three weeks out, on their day', async () => {
+	it('lists dated to-dos due from tomorrow, up to three weeks out, on their day', async () => {
 		const { db, todo, shop } = await setup();
 		const due = (title: string, date: string, list = todo) => setSchedule(db, addItem(db, list, title, NOON).itemId, { due: date, repeat: null, leadDays: null }, NOON);
-		due('Dentist', '2026-11-06'); // in To do
+		due('Dentist', '2026-11-03');
+		due('Bins', '2026-11-02');
 		due('Rego', '2026-11-20');
 		due('Pool pump', '2026-11-12');
 		due('Far off', '2026-11-30');
 		due('Birthday cake', '2026-11-15', shop);
 		expect(buildPayload(db, 'home', { now: NOON, weather: null }).payload.agenda_due).toEqual([
+			{ date: '2026-11-03', title: 'Dentist' },
 			{ date: '2026-11-12', title: 'Pool pump' },
 			{ date: '2026-11-20', title: 'Rego' }
 		]);

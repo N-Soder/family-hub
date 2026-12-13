@@ -5,7 +5,8 @@ import layout from '../../../../tesserae/pages/layout.json';
 import { activeRunDate, selectActive, selectNext } from './windows';
 import { getOrCreateOccurrence, occurrenceSteps, templatesForMember, dayTypeById, resolveDayType, type OccStep } from './routines';
 import { displayDate, hhmm, localParts, DEFAULT_TZ } from './time';
-import { agendaDue, shareRows, wallLists, wallTodo } from './lists';
+import { agendaDue, shareRows, wallLists } from './lists';
+import { dueLabel } from './repeat';
 import { weatherCache, type WallWeather } from '../weather';
 import { LISTS_IDLE_MS, wallScreens, type Screen } from './screens';
 import { activePlan, durationLabel, firstBaby, isSleepy, planDay, runningLabel } from './plan';
@@ -81,7 +82,7 @@ export interface RenderPayload {
 	page: string;
 	date_label: string;
 	updated_label: string;
-	/** Name of the device being served. Painted in the footer so two devices never share
+	/** Name shown on legacy interactive screens so two devices never share
 	 * identical pixels: Tesserae keys tap maps by a hash of the pixels (see architecture §8). */
 	device_label: string;
 	/** IANA zone for formatting calendar times on the wall. */
@@ -92,11 +93,11 @@ export interface RenderPayload {
 	nav: null | { to: Screen; touch_id: string };
 	/** The Routines button (home screen, when there is a child or baby). `sub`: what is on, e.g. "Juno asleep since 9:52 am". */
 	routines_nav: null | { touch_id: string; sub: string | null };
-	/** Home: urgent list items (overdue, due within a week, flagged Now), each row a tap slot. */
+	/** Home: open tasks due today or overdue, read only. */
 	todo: null | { items: Array<{ title: string; done: boolean; due: string | null; late: boolean }>; more: number };
 	/** Home: today's weather (null: no place set, or no forecast yet). */
 	weather: WallWeather | null;
-	/** Home's agenda: dated list items due after the To do window, on their day (YYYY-MM-DD). */
+	/** Home's agenda: dated list items due after today, on their day (YYYY-MM-DD). */
 	agenda_due: Array<{ date: string; title: string }>;
 	/** Routines screen: one tab per child or baby; `on` = the one shown. */
 	tabs: Array<{ id: number; name: string; icon: string; touch_id: string; on: boolean; sub: string | null }>;
@@ -320,9 +321,8 @@ export function buildPayload(db: DB, page: string, opts: BuildOptions = {}): { p
 		slots.push(e);
 		payload.routines_nav = { touch_id: slotTouchId(e), sub: routinesSub(db, kids, shownDate, now, tz) };
 	}
-	todoSection(db, now, payload);
+	todoSection(db, shownDate, payload);
 	payload.weather = opts.weather !== undefined ? opts.weather : weatherCache.get(now, tz);
-	payload.agenda_due = agendaDue(db, now);
 	if (who) {
 		const active = selectActive(templatesForMember(db, who.id), now, tz);
 		const dayTypeId = active ? getOrCreateOccurrence(db, active.template, active.date, now).dayTypeId : resolveDayType(db, who.id, shownDate);
@@ -431,13 +431,17 @@ function routinesSub(db: DB, kids: RoutineMember[], date: string, now: Date, tz:
 	return open.length ? `${open.map((k) => k.name).join(' & ')} to do` : null;
 }
 
-/** Home's TO DO: urgent list items to read, not tap (ticking is on the Lists screen); a list too long ends in "+N more". */
-function todoSection(db: DB, now: Date, payload: RenderPayload): void {
-	const all = wallTodo(db, now);
-	const shown = all.length <= TODO_SLOTS ? all : all.slice(0, TODO_SLOTS - 1);
+/** Due and overdue tasks sit under Today. Future tasks appear only on their own date. */
+function todoSection(db: DB, today: string, payload: RenderPayload): void {
+	const dated = agendaDue(db, today);
+	payload.agenda_due = dated.filter((item) => item.date > today);
+	const due = dated.filter((item) => item.date <= today);
+	const shown = due.length <= TODO_SLOTS ? due : due.slice(0, TODO_SLOTS - 1);
 	payload.todo = {
-		items: shown.map((item) => ({ title: item.title, done: item.done, due: item.due, late: item.late })),
-		more: all.filter((i) => !i.done).length - shown.filter((i) => !i.done).length
+		items: shown.map(({ title, date }) => ({
+			title, done: false, late: date < today, due: dueLabel(date, today, date < today ? 'overdue' : 'today')
+		})),
+		more: due.length - shown.length
 	};
 }
 

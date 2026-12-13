@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { DB } from '../db';
 import { list, listItem, listItemLog, listShop } from '../db/schema';
 import { sideOf } from '../../lists-side';
@@ -563,7 +563,7 @@ export function wallLists(db: DB, now = new Date()): WallList[] {
 		});
 }
 
-/** How far ahead a dated item counts as urgent on the wall's home screen. */
+/** Lookahead for the Planner and Board. */
 export const WALL_TODO_DAYS = 7;
 
 export interface WallTodo {
@@ -576,10 +576,10 @@ export interface WallTodo {
 }
 
 /**
- * The wall's home screen TO DO: from every to-do and other list, what is overdue, due today,
+ * Planner and Board: from every to-do and other list, what is overdue, due today,
  * due within a week, or flagged Now: dated ones by due date, then Now ones (oldest flag first).
  * Items ticked in the last two minutes stay (struck through) so a mis-tap can be undone.
- * Shopping lists stay on the lists screen.
+ * Shopping is excluded.
  */
 export function wallTodo(db: DB, now = new Date()): WallTodo[] {
 	const since = new Date(now.getTime() - WALL_TICK_GRACE_MS).toISOString();
@@ -612,22 +612,15 @@ export function wallTodo(db: DB, now = new Date()): WallTodo[] {
 /** How far ahead the wall's agenda shows dated list items (its calendar reads 3 weeks). */
 export const AGENDA_DAYS = 21;
 
-/**
- * Dated list items (not shopping) due after the To do window and within the agenda, by date:
- * the wall's agenda shows them on their day.
- */
-export function agendaDue(db: DB, now = new Date()): Array<{ date: string; title: string }> {
-	const today = localToday(now);
-	const from = addDays(today, WALL_TODO_DAYS);
-	const to = addDays(today, AGENDA_DAYS);
-	const kinds = new Map(db.select({ id: list.id, kind: list.kind }).from(list).all().map((l) => [l.id, l.kind]));
+/** The read-only wall splits open tasks at its displayed household date. */
+export function agendaDue(db: DB, today: string): Array<{ date: string; title: string }> {
 	return db
-		.select({ title: listItem.title, date: listItem.dueDate, listId: listItem.listId, id: listItem.id })
+		.select({ title: listItem.title, date: listItem.dueDate })
 		.from(listItem)
-		.where(and(isNull(listItem.doneAt), gt(listItem.dueDate, from), lte(listItem.dueDate, to)))
+		.innerJoin(list, eq(list.id, listItem.listId))
+		.where(and(isNull(listItem.doneAt), lte(listItem.dueDate, addDays(today, AGENDA_DAYS)), ne(list.kind, 'grocery')))
+		.orderBy(listItem.dueDate, listItem.id)
 		.all()
-		.filter((i) => kinds.get(i.listId) !== 'grocery')
-		.sort((a, b) => (a.date! < b.date! ? -1 : a.date! > b.date! ? 1 : a.id - b.id))
 		.map((i) => ({ date: i.date!, title: i.title }));
 }
 
