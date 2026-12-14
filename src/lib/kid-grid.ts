@@ -11,7 +11,9 @@ export function kidColumns(count: number, width: number, height: number, min: nu
 		const cardW = (width - gap * (cols - 1)) / cols;
 		if (cols > 1 && cardW < min) break;
 		const rows = Math.ceil(count / cols);
-		const cardH = Math.max(min, (height - gap * (rows - 1)) / rows);
+		// Not clamped to `min`: when the space is short (iPad Safari's toolbars) every layout would
+		// clamp to the same height and one tall column would win; fewer rows must win instead.
+		const cardH = (height - gap * (rows - 1)) / rows;
 		// The smaller side is how big the card looks; empty cells in the last row cost a little,
 		// and so does each row, so cards too many to fit scroll as little as they can.
 		const score = Math.min(cardW, cardH) - (rows * cols - count) * 4 - rows / 2;

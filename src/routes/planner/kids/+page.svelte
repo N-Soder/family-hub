@@ -297,6 +297,9 @@
 	let kidsEl = $state<HTMLElement>();
 	let gridEl = $state<HTMLElement>();
 	let columns = $state<number>();
+	let rowMin = $state<number>();
+	// Rows may shrink this far so a landscape iPad (Safari's toolbars take height) needs no scroll.
+	const SHORTEST = 150;
 	$effect(() => {
 		const grid = gridEl;
 		const page = kidsEl;
@@ -309,6 +312,10 @@
 			// Everything on the page but the cards stays as it is; the cards get the rest.
 			const height = innerHeight - (page.offsetHeight - grid.offsetHeight);
 			columns = kidColumns(count, grid.clientWidth, height, min, gap);
+			const rows = Math.ceil(count / columns);
+			const fitH = (height - gap * (rows - 1)) / rows;
+			// Shrink rows to fit when that keeps them at least SHORTEST; otherwise it scrolls anyway.
+			rowMin = fitH >= SHORTEST ? Math.min(min, Math.floor(fitH)) : min;
 		};
 		fit();
 		const ro = new ResizeObserver(fit);
@@ -380,7 +387,7 @@
 			{/each}
 		</div>
 
-		<ul class="grid" class:picture={kid.picture} bind:this={gridEl} style:grid-template-columns={columns ? `repeat(${columns}, minmax(0, 1fr))` : undefined}>
+		<ul class="grid" class:picture={kid.picture} bind:this={gridEl} style:grid-template-columns={columns ? `repeat(${columns}, minmax(0, 1fr))` : undefined} style:grid-auto-rows={rowMin ? `minmax(${rowMin}px, 1fr)` : undefined}>
 			{#each routine.steps as s, i (s.id)}
 				{@const done = isDone(s)}
 				<li>
@@ -592,7 +599,7 @@
 		position: relative;
 		flex: 1;
 		width: 100%;
-		min-height: 230px;
+		min-height: 0;
 		padding: 22px 16px 20px;
 		border-radius: 32px;
 		border: 4px solid var(--tone);
@@ -624,11 +631,12 @@
 		color: var(--tone-ink);
 	}
 	.icon :global(svg) {
-		width: clamp(100px, 55cqh, 50cqw);
+		/* Leaves room for the title and padding on a short card. */
+		width: clamp(48px, min(100cqh - 110px, 55cqh), 50cqw);
 		height: auto;
 	}
 	.picture .icon :global(svg) {
-		width: clamp(132px, 62cqh, 60cqw);
+		width: clamp(56px, min(100cqh - 100px, 62cqh), 60cqw);
 	}
 	.title {
 		font-size: 1.7rem;

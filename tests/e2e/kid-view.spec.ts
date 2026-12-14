@@ -154,3 +154,19 @@ test('kid view: a finished routine stays finished, and its "All done!" star keep
 	await expect.poll(() => colourOf('.finished .small-star svg')).toBe(colour);
 	await expect.poll(() => colourOf('.stars .star.lit svg')).toBe(SUN); // ADR-50: the row stays yellow
 });
+
+// The iPad in Safari, on its side: the toolbars leave little height under the header (ADR-57).
+test('kid view: an iPad on its side keeps several columns and fits without scrolling', async ({ browser }) => {
+	const page = await browser.newPage({ viewport: { width: 1080, height: 700 }, hasTouch: true });
+	await page.goto('/planner/login');
+	await page.getByLabel('PIN').fill(PIN);
+	await page.getByRole('button', { name: 'Unlock' }).click();
+	await page.waitForURL('**/planner');
+	await page.goto('/planner/kids');
+	await expect(page.locator('.step').first()).toBeVisible();
+	const columns = () => page.locator('.grid').evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(' ').length);
+	await expect.poll(columns).toBeGreaterThanOrEqual(3);
+	// …and the rows shrink a little so all six fit without scrolling.
+	await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+	await page.close();
+});
