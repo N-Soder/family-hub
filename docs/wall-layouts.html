@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall layout studies</title>
+<style>
+@font-face{font-family:Outfit;src:url(../src/lib/fonts/outfit.woff2);font-weight:100 900}
+@font-face{font-family:Fraunces;src:url(../src/lib/fonts/fraunces.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#deded9;font:16px Outfit;color:#111}
+nav,main{display:flex;justify-content:center;gap:14px}
+nav{padding:12px 0;gap:4px;flex-wrap:wrap}
+button{font:500 14px Outfit;padding:7px 11px;background:none;border:none;border-radius:6px;cursor:pointer}
+button:hover{background:#ccc}
+button[aria-pressed=true]{background:#222;color:white}
+main{flex-wrap:wrap;padding-bottom:10px}
+figure{margin:0;width:var(--w)}
+figcaption{margin-bottom:7px;font-weight:600}
+article{position:relative;width:702px;height:936px;background:white;color:black;padding:28px;display:flex;flex-direction:column;zoom:var(--scale);font-size:21px}
+footer{font-size:14px;color:#555;display:flex;justify-content:space-between;margin-top:12px}
+header,.line,.task,.sky,.periods{display:flex;align-items:center;justify-content:space-between}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:Fraunces;letter-spacing:-.035em}
+h1{font-size:44px}
+h2{font-size:30px}
+h3{font-size:24px}
+small,em{font-size:17px;color:#444;font-style:normal}
+.periods{margin:20px 0;border-block:2px solid;padding:15px 0}
+.period{flex:1;text-align:center;font-weight:600;font-size:19px}
+.period+.period{border-left:1px solid #aaa}
+.sky{justify-content:center;font:600 40px Fraunces;gap:7px;margin:3px 0}
+.sky svg{width:42px;height:42px}
+.period small{font-weight:400}
+.task{padding:7px 0;gap:10px}
+.task:before{content:'';width:13px;height:13px;border:2px solid;flex:none}
+.task em{margin-left:auto}
+.week{flex:1;display:flex;flex-direction:column}
+.day{border-top:1.5px solid #999;display:grid;grid-template-columns:121px 1fr;align-items:center;flex:auto;padding:7px 0;line-height:1.35}
+time{font-size:.89em;font-weight:650;font-variant-numeric:tabular-nums;display:inline-block;width:91px}
+.a .lead{font-size:29px;margin:7px 0 23px}
+.a .lead time{width:auto;margin-right:16px}
+.a h2{margin-bottom:6px}
+.a .week{border-bottom:1.5px solid #999}
+.a .task{font-size:24px}
+.a .task:last-child{margin-bottom:21px}
+.a .task em{font-size:20px}
+.b{padding:0 24px 18px}
+.split{display:grid;grid-template-columns:218px 1fr;gap:24px;flex:1}
+aside{background:#eee;margin-left:-24px;padding:28px 20px 0 24px}
+.b h1{font:bold 39px Outfit;letter-spacing:-.04em}
+.number{font:650 152px/.98 Outfit;letter-spacing:-.08em;margin-left:-7px}
+.b .periods{display:block;border-bottom:0;margin-top:29px}
+.b .period{border:none;text-align:left;padding:9px 0 16px}
+.b .period+.period{border-top:1px solid #aaa}
+.b .sky{justify-content:start;font:650 42px Outfit}
+.b .day{display:flex;flex-direction:column;align-items:start;justify-content:center;gap:6px;font-size:22px}
+.b h3,.b h2,.label{font:700 16px Outfit;text-transform:uppercase;letter-spacing:.12em}
+.b h3{color:#444}
+.b .lead{text-wrap:balance;font-weight:600;font-size:36px;line-height:1.1;letter-spacing:-.025em;margin:11px 0 24px}
+.b .lead time{display:block;font-size:25px;margin-bottom:7px;width:auto}
+.b .week{padding-top:34px}
+.b section{border-top:3px solid;padding-top:15px}
+.b h2{margin-bottom:6px}
+.b .task{font-size:22px}
+.c header{border-bottom:2px solid;padding-bottom:13px}
+.c header h1{font-size:34px}
+.hero{position:relative;height:260px;padding-top:28px}
+.hero svg{position:absolute;bottom:0;right:0;width:100%}
+.hero .lead{position:relative;font:600 43px/1.08 Fraunces;letter-spacing:-.04em;width:353px;text-wrap:balance}
+.hero time{display:block;font:650 21px Outfit;letter-spacing:.01em;width:auto;margin-bottom:11px}
+.c .periods{margin:0 0 22px;border-top:0;padding:12px 0}
+.c .sky{font:600 30px Outfit}
+.c .sky svg{width:32px}
+.c .week{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+.c .day,.c section{display:block;padding:13px 0 0;font-size:19px;border-top:1.5px solid #777}
+.c .day:nth-child(even),.c section{border-left:1.5px solid #777;padding-left:18px}
+.c h3,.c h2{font-size:25px;line-height:1.1;margin-bottom:11px}
+.c .day time{width:81px}
+.c .task{padding:2px 0;gap:6px;font-size:18px}
+.c .task em{font-size:15px}
+.c .task:before{width:10px;height:10px}
+.c section{background:#eee;padding-right:12px}
+</style>
+<nav aria-label="Layout"></nav>
+<main></main>
+<script>
+const names=['Compare','1 · Daily brief','2 · Week planner','3 · Picture calendar','Current']
+const days=[
+ ['Monday',14,[['8:00 am','Daycare','Wattle Room']]],
+ ['Tuesday',15,[['8:00 am','Daycare'],['5:45 pm','Dance class','Town Hall']]],
+ ['Wednesday',16,[['','Milo’s birthday'],['11:00 am','Swim lessons']]],
+ ['Thursday',17,[['8:00 am','Daycare','Wattle Room']]],
+ ['Friday',18,[['','Wedding anniversary'],['9:00 am','School picnic'],['3:30 pm','Dance class','Town Hall']]]
+]
+const weather=[['Morning','6–9',15,'S light'],['Midday','9–3',22,'SW · UV 9'],['Arvo','3–6',22,'SW · UV 8'],['Evening','6–9',20,'SW light']]
+const sun='<circle cx="24" cy="24" r="12"/>'+Array.from({length:8},(_,i)=>'<path transform="rotate('+i*45+' 24 24)" d="M24 2v6"/>').join('')
+const moon='<path d="M21 4a20 20 0 1 0 23 24A18 18 0 0 1 21 4Z"/>'
+const forecast='<div class="periods">'+weather.map(([name,hours,temp,wind],i)=>`
+ <div class="period">${name} <small>${hours}</small>
+ <div class="sky"><svg viewBox="0 0 48 48" stroke="black" stroke-width="2.7" fill="none" stroke-linecap="round" role="img" aria-label="${i===3?'Clear':'Sunny'}">${i===3?moon:sun}</svg>${temp}°</div>
+ <small>${wind}</small></div>`).join('')+'</div>'
+const date='<header><h1>Sunday 13 December</h1>Home day</header>'
+const lead='<div class="lead"><time>9:00 am</time>Breakfast with Jules and Morgan</div>'
+const tasks='<section><h2>To do</h2><div class="task">Oil the playhouse<em>In 4 days</em></div><div class="task">Change sheets<em>In 7 days</em></div></section>'
+function agenda(style){
+ return days.map(([name,n,events])=>`
+ <div class="day"><h3>${style==='a'?name.slice(0,3):name} ${n}</h3>
+ <div>${events.map(([time,title,place])=>`<p>${time?'<time>'+time+'</time>':''}${title}${place?'<small> · '+place+'</small>':''}</p>`).join('')}</div></div>`).join('')
+}
+const hills=`<svg viewBox="0 0 646 242" aria-hidden="true">
+ <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6L6 0" stroke="#555"/></pattern>
+ <g id="tree"><path d="M0 0v-80" stroke="black" stroke-width="4"/><path d="M0-112Q-34-24 0-20Q34-24 0-112"/></g></defs>
+ <circle cx="503" cy="98" r="65" fill="none" stroke="black" stroke-width="2"/>
+ ${Array.from({length:24},(_,i)=>'<path transform="rotate('+i*15+' 503 98)" d="M503 20v-13" stroke="black" stroke-width="2"/>').join('')}
+ <path d="M180 242Q310 196 430 142T646 122V242Z" fill="#ddd"/>
+ <path d="M0 212Q120 158 303 205T646 191V242H0Z" fill="url(#hatch)" stroke="black" stroke-width="2"/>
+ <path d="M175 242Q390 154 646 160V242Z" fill="white" stroke="black" stroke-width="2"/>
+ <path d="M352 242Q510 181 646 198V242Z"/>
+ <use href="#tree" transform="translate(588 206) scale(.93)"/><use href="#tree" transform="translate(619 211) scale(.67)"/><use href="#tree" transform="translate(550 206) scale(.48)"/>
+ <path d="M398 69q10-4 16 4q4-11 14-11M366 94q8-4 14 2q1-8 12-10" fill="none" stroke="black" stroke-width="3"/>
+</svg>`
+const layouts=[
+ date+forecast+'<h2>Today</h2>'+lead+tasks+'<h2>This week</h2><div class="week">'+agenda('a')+'</div>',
+ '<div class="split"><aside><h1>Sunday</h1><div class="number">13</div><p style="font-size:32px">December</p>Home day'+forecast+'</aside><div class="week"><h2>Today</h2>'+lead+agenda('b')+tasks+'</div></div>',
+ date+'<div class="hero">'+hills+lead+'</div>'+forecast+'<div class="week">'+agenda('c')+tasks+'</div>'
+]
+const main=document.querySelector('main')
+const nav=document.querySelector('nav')
+names.forEach((name,i)=>{
+ const button=document.createElement('button')
+ button.textContent=name
+ button.onclick=()=>location.hash=i
+ nav.append(button)
+})
+const revised=document.createElement("button")
+revised.textContent="2B · Revised planner"
+revised.onclick=()=>location.href="wall-planner.html"
+nav.append(revised)
+function render(){
+ const selected=/^#[1-4]$/.test(location.hash)?Number(location.hash.slice(1)):0
+ const indices=selected?[selected]:[1,2,3]
+ Array.from(nav.children).forEach((b,i)=>b.setAttribute('aria-pressed',i===selected))
+ main.innerHTML=indices.map(i=>`<figure><figcaption>${names[i]}</figcaption>${i===4?'<img width="100%" src="screenshots/wall.png" alt="Current wall sample">':`<article class="${'abc'[i-1]}">${layouts[i-1]}<footer>Updated 6:15 am<span>Any side button refreshes</span></footer></article>`}</figure>`).join('')
+ const count=selected||innerWidth<840?1:3
+ const scale=Math.min((innerWidth-18*count)/count/702,(innerHeight-100)/936,1)
+ main.style.setProperty('--scale',scale)
+ main.style.setProperty('--w',scale*702+'px')
+}
+onhashchange=onresize=render
+render()
+</script>
+</html>

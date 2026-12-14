@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Week planner · Wall study 2B</title>
+<style>
+@font-face{font-family:Outfit;src:url(../src/lib/fonts/outfit.woff2);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#e5e5e0;color:#181a18;font:16px Outfit,sans-serif}
+main{display:flex;align-items:center;justify-content:center;gap:clamp(18px,4vw,70px);padding:18px;min-height:100vh}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-underline-offset:4px}
+.controls{width:min(352px,100%);display:grid;gap:18px}
+.controls h1{font-size:32px;letter-spacing:-1px;margin:3px 0 6px}
+.controls p{line-height:1.4;color:#494b47}
+.caption,h2,h3{font-size:16px;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.caption{font-size:13px;color:#50554d}
+button{font:inherit;cursor:pointer;border:1px solid #aaa;border-radius:9px;color:inherit;background:transparent;padding:9px}
+button:hover{background:#f7f7f5}
+button[aria-pressed=true]{background:white;border-color:black;box-shadow:inset 0 0 0 1px black}
+.choices{display:flex;margin-top:7px;gap:5px}
+.choices button{flex:1}
+#options{display:grid;gap:7px;margin-top:8px}
+#options button{text-align:left;padding:10px 13px}
+#options b{display:flex;justify-content:space-between;margin-bottom:9px;font-weight:600}
+#options [aria-pressed=true] b:after{content:'✓'}
+#options .chips{flex-wrap:nowrap}
+.links{display:flex;justify-content:space-between;font-size:14px}
+article{width:702px;height:936px;background:white;color:black;zoom:var(--scale);display:grid;grid-template-columns:235px 1fr;column-gap:25px;padding-right:25px;flex:none}
+aside{background:#eee;padding:22px 19px 0;display:flex;flex-direction:column}
+aside h1{font-size:38px;letter-spacing:-.045em}
+.number{font-size:135px;line-height:.95;font-weight:650;letter-spacing:-.08em;margin-left:-6px}
+.month{font-size:31px;letter-spacing:-.02em;font-weight:500}
+.type{display:flex;align-items:center;gap:8px;font-size:21px;margin:5px 0 19px}
+.type svg{width:23px;height:23px}
+#forecast,.agenda{display:flex;flex-direction:column;flex:1}
+.period,.day{display:flex;flex-direction:column;justify-content:center;border-top:1.5px solid #999;flex:auto;padding:8px 0}
+.period{padding:4px 0}
+.period:first-child,.day:first-child{border-top:3px solid black}
+.when,.sky,.row{display:flex;align-items:center}
+.when{justify-content:space-between}
+.when{font-size:21px;font-weight:650}
+.when span{font-weight:450;color:#444;font-size:17px}
+.sky{gap:6px;margin:3px 0 7px;font-size:42px;font-weight:650;line-height:1.18;letter-spacing:-.04em}
+.sky svg{width:44px;height:44px}
+.sky small{font-size:16px;letter-spacing:0;font-weight:500;color:#333;margin-left:auto}
+.chips{display:flex;gap:5px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:28px;padding:0 8px;border:2px solid;border-radius:16px;font-weight:700;font-size:15px;color:black;background:white;white-space:nowrap}
+.chip svg{width:18px;height:18px}
+.chip .waves{width:25px;height:20px}
+.chip i{width:2px;height:16px;background:currentColor}
+.quiet{color:#777;border-color:#999}
+.hot{color:white;background:black;border-color:black}
+.hot .shade{display:none}
+.strong .chip,.aligned .chip{font-size:16px;height:31px;gap:5px;padding:0 8px}
+.strong .quiet,.aligned .quiet{color:#444;border-color:#777}
+.strong .chip svg,.aligned .chip svg{width:20px;height:20px}
+.strong .chip .waves,.aligned .chip .waves{width:26px}
+.aligned .chip{width:95px}
+.aligned .chip:first-child{width:96px}
+section{display:flex;flex-direction:column;padding-top:28px}
+h2{font-size:18px}
+.lead{font-weight:600;font-size:36px;line-height:1.09;letter-spacing:-.03em;text-wrap:balance;margin:14px 0 20px}
+.lead time{display:block;font-size:25px;letter-spacing:0;margin-bottom:6px}
+.row{gap:10px;font-size:22px;line-height:1.4}
+.row:before{content:'';width:15px;height:15px;border:2px solid black;border-radius:3px;flex:none}
+.row b{font-size:16px;margin-left:auto;background:black;color:white;padding:2px 8px;border-radius:4px}
+#due{padding-bottom:20px}
+#due .row{font-weight:500;font-size:23px;margin-top:4px}
+.day{font-size:22px;line-height:1.36}
+.day h3{color:#444;margin-bottom:6px}
+.day time{display:inline-block;font-size:19px;font-weight:650;min-width:92px;font-variant-numeric:tabular-nums}
+.day small{font-size:17px;color:#444}
+.updated{color:#555;font-size:15px;padding:5px 0 15px}
+section{padding-bottom:15px}
+@media(max-width:850px){main{flex-direction:column;padding:12px}.controls{order:2}}
+</style>
+<main>
+<div class="controls">
+ <div><span class="caption">Wall study &nbsp; / &nbsp; 02B</span><h1>Week planner</h1>
+ <p>Today pairs events with tasks due now. Each upcoming task appears once, on its due date.</p></div>
+ <div><div class="caption">Weather chips</div><div id="options"></div></div>
+ <div><div class="caption">Forecast</div><div class="choices" id="conditions"></div></div>
+ <div><div class="caption">Tasks in Today</div><div class="choices" id="tasks"></div></div>
+ <div class="links"><a href="wall-layouts.html#2">Original #2</a><a href="wall-layouts.html#4">Current wall</a></div>
+</div>
+<article>
+ <aside><h1>Sunday</h1><div class="number">13</div><div class="month">December</div>
+ <div class="type">Home day</div><div id="forecast"></div><div class="updated">Updated <time datetime="06:15">6:15 am</time></div></aside>
+ <section>
+ <h2>Today</h2>
+ <div class="lead"><time>9:00 am</time>Breakfast with Jules and Morgan</div>
+ <div id="due"></div>
+ <div class="agenda"></div>
+ </section>
+</article>
+</main>
+<script type="module">
+// Static design study. Serve from the repository root to load the shared wall assets.
+function fit(){
+ const width=innerWidth<=850?innerWidth-24:innerWidth-398-Math.min(70,innerWidth*.04)
+ document.documentElement.style.setProperty("--scale",Math.min(1,width/702,Math.max(480,innerHeight-40)/936))
+}
+addEventListener("resize",fit)
+fit()
+const icons=await fetch('../tesserae/paint/icons.json').then(r=>r.json())
+function glyph(name,small=false){
+ const icon=icons[name]
+ return `<svg viewBox="0 0 256 256" aria-hidden="true"><path class="shade" fill="#aaa" d="${icon.bg}"/><path fill="currentColor" d="${small?icon.bold:icon.fg}"/></svg>`
+}
+document.querySelector('.type').insertAdjacentHTML('afterbegin',glyph('home',true))
+function waves(level){
+ const rows=[[],[20],[13,27],[8,20,32]][level]
+ return '<svg class="waves" viewBox="0 0 50 40" aria-hidden="true">'+rows.map((y,i)=>
+  `<path d="M${level===3?[8,2,6][i]:4} ${y}q9 -8 18 0t18 0" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`).join('')+'</svg>'
+}
+function chips(style,from,level,rain,uv){
+ const pill=(label,body,tone='')=>`<span class="chip ${tone}" aria-label="${label}">${body}</span>`
+ const wind=pill('Wind from '+from+', '+['','light','moderate','strong'][level],from+'<i></i>'+waves(level),['','quiet','','hot'][level])
+ const wet=rain>=30?pill('Rain '+rain+'%',glyph('rainHigh',true)+rain+'%',rain>=85?'hot':''):''
+ const sun=uv>=6?pill('UV '+uv,glyph('sun',true)+'UV '+uv,uv>=11?'hot':''):''
+ return `<div class="chips ${style}">${wind+wet+sun}</div>`
+}
+const periods=[['Morning','6–9'],['Midday','9–3'],['Arvo','3–6'],['Evening','6–9']]
+const skies={Sun:'Sunny',Moon:'Clear',Rain:'Rain',CloudSun:'Cloudy'}
+const samples=[
+ [['Sun',15,'S',1],['Sun',22,'SW',2,0,9],['Sun',22,'SW',1,0,8],['Moon',20,'SW',1]],
+ [['Rain',16,'NE',1,45],['CloudSun',23,'W',2,35,7],['Rain',19,'SW',2,75],['Moon',16,'S',1]],
+ [['Sun',23,'NE',2],['CloudSun',36,'NW',3,40,11],['Rain',27,'SW',3,100,6],['Rain',20,'W',2,90]]
+]
+const events=[
+ ['Monday 14',[['8:00 am','Daycare','Wattle Room']]],
+ ['Tuesday 15',[['8:00 am','Daycare'],['5:45 pm','Dance class','Town Hall']]],
+ ['Wednesday 16',[['','Milo’s birthday'],['11:00 am','Swim lessons']]],
+ ['Thursday 17',[['8:00 am','Daycare','Wattle Room']]],
+ ['Friday 18',[['','Wedding anniversary'],['9:00 am','School picnic'],['3:30 pm','Dance class','Town Hall']]]
+]
+// Day numbers refer to this single sample week in December.
+const jobs=[[12,'Return library books'],[13,'Change sheets'],[15,'Sign the excursion form'],[17,'Oil the playhouse']]
+const task=([day,title])=>`<div class="row">${title}${day<13?'<b>Overdue</b>':''}</div>`
+document.querySelector('.agenda').innerHTML=events.map(([name,lines],i)=>
+ `<div class="day"><h3>${name}</h3>${lines.map(([time,title,place])=>
+ `<p>${time?'<time>'+time+'</time>':''}${title}${place?'<small> · '+place+'</small>':''}</p>`).join('')}${jobs.filter(([day])=>day===14+i).map(task).join('')}</div>`).join('')
+const styles=['original','strong','aligned']
+const state={options:2,conditions:0,tasks:1}
+function render(){
+ document.querySelector('#forecast').innerHTML=samples[state.conditions].map(([sky,temp,...values],i)=>
+  `<div class="period"><div class="when">${periods[i][0]}<span>${periods[i][1]}</span></div>
+  <div class="sky">${glyph('wx'+sky)}${temp}°<small>${skies[sky]}</small></div>${chips(styles[state.options],...values)}</div>`).join('')
+ document.querySelector('#due').innerHTML=jobs.filter(([day])=>state.tasks===2?day<=13:state.tasks===1&&day===13).map(task).join('')
+ for(const id in state) document.querySelectorAll('#'+id+' button').forEach((b,i)=>b.setAttribute('aria-pressed',i===state[id]))
+}
+function choices(id,labels){
+ labels.forEach((label,i)=>{
+  const button=document.createElement('button')
+  button.innerHTML=id==='options'?'<b>'+label+'</b>'+chips(styles[i],'SW',1,60,11):label
+  button.onclick=()=>{state[id]=i;render()}
+  document.getElementById(id).append(button)
+ })
+}
+choices('options',['Original chips','Darker ink · larger symbols','Aligned pairs · darker ink'])
+choices('conditions',['Sunny','Showers','Extremes'])
+choices('tasks',['None','Due today','Also late'])
+render()
+</script>
+</html>

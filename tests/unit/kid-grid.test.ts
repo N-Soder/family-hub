@@ -23,4 +23,10 @@ describe('kidColumns (ADR-57)', () => {
 	it('puts four cards 2×2 on a landscape screen rather than one long row', () => {
 		expect(kidColumns(4, 1154, 590, 230, 20)).toBe(2);
 	});
+
+	it('keeps 3 columns when the space is short, as in iPad Safari with its toolbars', () => {
+		expect(kidColumns(5, 1040, 470, 230, 20)).toBe(3);
+		expect(kidColumns(6, 1040, 470, 230, 20)).toBe(3);
+		expect(kidColumns(6, 1040, 300, 230, 20)).toBe(3);
+	});
 });
