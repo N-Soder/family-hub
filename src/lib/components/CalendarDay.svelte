@@ -1,4 +1,7 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
+	import { keep } from '$lib/enhance';
+	import MealRow from './MealRow.svelte';
 	import Glyph from './Glyph.svelte';
 	import type { PageDay } from '$lib/server/domain/calendar-page';
 	// One date on the Calendar tab (ADR-45): what is on.
@@ -21,12 +24,29 @@
 				</li>
 			{/each}
 		</ul>
-	{:else}
+	{:else if !day.meals.length}
 		<span class="muted free">Nothing on</span>
 	{/if}
+	{#each day.meals as meal (meal.id)}
+		<div class="meal">
+			<MealRow {meal} />
+			<details>
+				<summary aria-label={`Options for ${meal.title}`}><Glyph name="more" /></summary>
+				<form method="POST" action="?/removeMeal" use:enhance={keep()}>
+					<input type="hidden" name="id" value={meal.id} />
+					<button class="ghost">Remove meal</button>
+				</form>
+			</details>
+		</div>
+	{/each}
 </div>
 
 <style>
+	.meal { display: flex; align-items: center; flex-wrap: wrap; }
+	.meal:has(details[open]) details { width: 100%; text-align: right; }
+	summary { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; cursor: pointer; }
+	summary::-webkit-details-marker { display: none; }
+
 	.dlabel {
 		flex: none;
 		width: 38px;
@@ -49,6 +69,7 @@
 		font-size: var(--text-lg);
 	}
 	.what {
+		flex: 1;
 		min-width: 0;
 		display: flex;
 		flex-direction: column;

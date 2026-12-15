@@ -1,8 +1,9 @@
+import { lines, parseIngredient } from '../recipes';
 import fs from 'node:fs';
 import path from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import type { DB } from './db';
-import { dayType, giftIdea, giftPerson, list, listItem, listShop, member, note, routineStep, routineTemplate, weeklyPattern } from './db/schema';
+import { dayType, giftIdea, giftPerson, list, listItem, listShop, member, note, recipe, meal, routineStep, routineTemplate, weeklyPattern } from './db/schema';
 import { seed } from './seed';
 import { setWeatherPlace } from './weather';
 import { addDays, localParts } from './domain/time';
@@ -101,6 +102,17 @@ export async function seedDemo(db: DB, opts: { now?: Date; tz: string; pin?: str
 		person('Ari', '01-09', [['Balance bike', 129, 'bought'], ['Dinosaur puzzle', 25, 'idea'], ['Swim goggles', 15, 'idea']]);
 		person('Nora', '06-20', [['Art set', 35, 'idea'], ['Ballet shoes', 40, 'idea']]);
 
+		const pasta = tx.insert(recipe).values({
+			title: 'Lemon pasta', servings: 4, minutes: 20, favourite: true,
+			ingredients: lines('400 g spaghetti\n2 lemons\n½ cup parmesan\n2 tbsp olive oil\nBlack pepper').map(parseIngredient),
+			method: 'Cook the pasta and keep a little of the cooking water.\nToss with lemon zest, juice, olive oil and parmesan. Loosen with the cooking water and finish with pepper.'
+		}).returning().get();
+		tx.insert(recipe).values({
+			title: 'Lemon rice', servings: 2, minutes: 20,
+			ingredients: lines('1 cup rice\n1 lemon\n1 tbsp olive oil\nFresh parsley').map(parseIngredient),
+			method: 'Cook the rice.\nFold in lemon zest, olive oil and chopped parsley.'
+		}).run();
+		tx.insert(meal).values({ recipeId: pasta.id, title: pasta.title, servings: 4, date: today, token: crypto.randomUUID() }).run();
 		tx.insert(note).values({ title: 'Babysitter notes', body: 'Bedtime 7 pm for Ari, 7:30 for Nora.\nJuno: bottle in the fridge, warm for 30 s.\nSpare key with the neighbours.', createdAt: iso, updatedAt: iso }).run();
 		tx.insert(note).values({ title: 'Holiday ideas', body: 'Day trip to the island\nZoo (annual pass?)\nCamping weekend', createdAt: iso, updatedAt: iso }).run();
 	});

@@ -209,7 +209,7 @@ gift_idea    id, person_id, title, notes?, price? (whole dollars), status: idea|
              occasion? ("Christmas 2026"), created_at, bought_at?, given_at?
 ```
 
-- Planner only: **Gifts** is the second side of the Notes tab (Notes · Gifts, ADR-43). Never on the wall, the Board, the kid view or Coming up.
+- Planner only: **Library → Gifts** (ADR-59). Never on the wall, the Board, the kid view or Coming up.
 - **Gifts page:** people A–Z with "3 ideas · 1 bought" and their birthday; a quick add (person + idea) for when an idea comes up; add a person. Above them, each occasion with bought gifts not yet given ("Christmas 2026 · 5 bought for 3 people") with **Mark all given**.
 - **Person page:** add an idea; *Ideas* (the circle marks it bought, the row opens it); *Bought* (circle puts it back to an idea, **Given** moves it to history); *Given* grouped by occasion, newest first; name, birthday and notes (sizes, likes) under ⋯; delete with confirmation.
 - **Idea page:** name, notes with link chips (as list items), price, occasion, status.
@@ -223,7 +223,7 @@ gift_idea    id, person_id, title, notes?, price? (whole dollars), status: idea|
 note  id, title ('' allowed), body (plain text), version (starts at 1), created_at, updated_at
 ```
 
-- Planner only: the **Notes** tab (Lists · Notes · Calendar · Routines · Settings). Never on the wall, the Board or the kid view.
+- Planner only: **Library → Notes** (ADR-59). Never on the wall, the Board or the kid view.
 - **Notes page:** every note, last edited first: heading (or "Untitled"), its first line of text, "Edited 3 h ago". **New note** opens an empty note with the heading focused.
 - **Note page:** heading (up to 80 characters) and plain text (up to 20,000). No formatting. Saves on its own; the line above says *Saved · edited just now*, *Saving…*, or what went wrong. Delete under a fold with a tick-to-confirm box.
 - **Saving:** `PUT /planner/notes/[id]` with `{ title, body, version }`. On the current version it saves and the version goes up; on an older one it is refused (409) with the current note, unless the text is already what is being saved (a repeated save is not a conflict).
@@ -233,6 +233,10 @@ note  id, title ('' allowed), body (plain text), version (starts at 1), created_
 - No author is recorded: adults share one Planner sign-in (per-adult accounts are Stage 2, not built).
 
 ---
+
+### 5.4 Recipes and meals (built 2026-12-15, ADR-60, migration 0013)
+
+[Recipes and meals](recipes.md) covers structured ingredient entry and import, scaling, filters, sending missing ingredients to a grocery list and date-only meals in the Planner. Multiple meals can share a date. Recipe ticks stay local to the open page.
 
 ## 6. API surface (app)
 

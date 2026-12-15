@@ -75,9 +75,9 @@ these exact values (also at the top of `src/lib/theme.css`):
 No other breakpoints, except the Board's TV query (`min-width: 1500px` and `min-aspect-ratio: 3/2`).
 The Rainbow star switch (ADR-52) hides from 641 px, so it shows only in the phone shell.
 
-**Navigation.** Phones: five tabs, **Home · Calendar · Lists · Tasks · Notes**; Routines opens
+**Navigation.** Phones: five tabs, **Home · Calendar · Lists · Tasks · Library**; Routines opens
 from Home with a "‹ Home" back link. Tablets: six header links, **Home · Routines · Calendar ·
-Lists · Tasks · Notes**; Routines lights its own link and has no back link. Settings is a plain
+Lists · Tasks · Library**; Routines lights its own link and has no back link. Settings is a plain
 gear at the right of the header on both. Every nav target is at least 44 × 44.
 
 **Active state, one treatment** for header links, the gear and the tab bar (and the plain-word
@@ -103,12 +103,12 @@ What each screen does from tablet width (641 px):
 
 | Screen | Tablet layout |
 |---|---|
-| Home | `.cols-2`: Now, Today, weather left; To do, Lists and notes, This week right |
+| Home | `.cols-2`: routines left, Today and To do right. The temperature in the greeting opens the forecast |
 | Lists, Tasks | `.split`: the list, and the tapped item beside it (`?item=<id>`, the item's page as `Item.svelte`, heading `h2`); a hint until one is picked. Phones, new tabs and no-JS open `/planner/lists/item/<id>` |
 | Routines | the child picker across; `.split`: the child's card (and "Today is") beside the routines |
 | Calendar | full width; month cells list up to three titles, then "+N" (phones: up to three dots) |
 | Settings, a member, Schedule | `.cols-2` cards |
-| Notes, a note, Gifts, a person, an idea, an item page, a routine editor, Members, Devices | `.narrow` |
+| Library, Recipes, a recipe, Notes, a note, Gifts, a person, an idea, an item page, a routine editor, Members, Devices | `.narrow` |
 | Login, Board pair | one centred card |
 
 ## Shared patterns (in `theme.css`; markup in the comments there)
@@ -133,8 +133,7 @@ What each screen does from tablet width (641 px):
   span under the label. Used for Settings → "Show setup tools here" and every "Active" / "In use"
   (member, routine, step, baby's plan).
 - **Word switch** `.word-switch`: plain words (links or buttons), the current one in ink with a
-  2.5px accent underline, a hairline under the row, 17px semibold, each at least 44 × 44. Notes ·
-  Gifts, Week · Month and a list's shops.
+  2.5px accent underline, a hairline under the row, 17px semibold, each at least 44 × 44. Week · Month and a list's shops.
 - **Choice** `.choice`: a pill button or a label around a hidden checkbox/radio, at least 44px
   tall (day types, days of the week, a gift's status, an item's shop and "When").
 - **Confirm** `label.confirm`: the checkbox that confirms a delete, in a 44px row.
@@ -145,14 +144,14 @@ Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index a
 - **Calendar (ADR-45, ADR-46):** the same plain-word switch, **Week · Month**; search is a plain
   icon beside the title. ‹ range › steps through, with **Today** only when away from it. Calendar
   events only, no day type tags; the month grid marks a day with up to three dots. No hour grid.
-- **Switch:** the Notes tab has two sides, **Notes · Gifts** (Calendar's is Week · Month), drawn with
-  `.word-switch` (above). No pill, no fill. It shows
-  on the two index pages only; the tab reopens the side last used on that phone.
+- **Library** always opens the collection index. Notes, Recipes and Gifts return via ‹ Library. Search
+  covers recipe titles and ingredients, note titles and previews, people and gift titles. Up to three recently opened items
+  appear on this device. Deleted entries are skipped.
 - **Lists and Tasks open the list (ADR-44):** no index. The tab shows its first list; the title
   with a small caret opens the tab's lists (one card: tone icon, name, count, "Open first") and
   New list. ⋯ holds the list's own settings.
 - **Index → page:** Notes and Gifts open on an index; a row opens its own page with a back
-  link (accent text, no box). A page never shows the switch. Home's lines link straight to a page.
+  link (accent text, no box).
 - **Rows:** one card per group, one row per thing, hairlines between: tone icon, name, plain
   count, grey chevron. Section labels are small uppercase muted text above a card. Sections
   with nothing in them (Coming up) are left out, not shown empty.

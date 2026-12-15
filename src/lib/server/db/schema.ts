@@ -1,3 +1,4 @@
+import type { Ingredient } from '../../recipes';
 import { sqliteTable, text, integer, primaryKey, uniqueIndex, index } from 'drizzle-orm/sqlite-core';
 
 // SPEC §5. Stage 1 tables plus shared lists (Stage 2); task/habit tables are still to come.
@@ -274,4 +275,33 @@ export const note = sqliteTable('note', {
 	version: integer('version').notNull().default(1),
 	createdAt: text('created_at').notNull(),
 	updatedAt: text('updated_at').notNull()
+});
+
+// ADR-60. Store ordered ingredients with the original wording for editing.
+export const recipe = sqliteTable('recipe', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	title: text('title').notNull(),
+	servings: integer('servings').notNull(),
+	minutes: integer('minutes'),
+	ingredients: text('ingredients', { mode: 'json' }).$type<Ingredient[]>().notNull(),
+	method: text('method').notNull(),
+	notes: text('notes').notNull().default(''),
+	source: text('source').notNull().default(''),
+	favourite: integer('favourite', { mode: 'boolean' }).notNull().default(false),
+	version: integer('version').notNull().default(1)
+});
+
+export const meal = sqliteTable('meal', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	date: text('date').notNull(),
+	token: text('token').notNull().unique(),
+	recipeId: integer('recipe_id').references(() => recipe.id, { onDelete: 'set null' }),
+	title: text('title').notNull(),
+	servings: integer('servings')
+}, (t) => [index('meal_date').on(t.date)]);
+
+// A repeated POST must not reopen groceries the shopper has since bought.
+export const recipeSend = sqliteTable('recipe_send', {
+	token: text('token').primaryKey(),
+	recipeId: integer('recipe_id').notNull().references(() => recipe.id, { onDelete: 'cascade' })
 });

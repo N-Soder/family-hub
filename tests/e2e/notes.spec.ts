@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Shared notes (SPEC §5.3, ADR-37), phone-sized: the Notes tab → new note → type → it saves on
+// Shared notes (SPEC §5.3, ADR-37), phone-sized: Library → Notes → new note → type → it saves on
 // its own → still there after a reload. Then two phones on the same note: the second one's save
 // is refused, it shows the other's note and keeps what was typed. An untouched new note is not kept.
 const PIN = process.env.E2E_PIN ?? '246810';
@@ -19,9 +19,9 @@ test('notes: autosave, reload, conflict between two phones', async ({ browser, p
 	const heading = `Wifi ${Math.random().toString(36).slice(2, 6)}`;
 	await signIn(page);
 
-	// The Notes tab (ADR-43), with the Notes · Gifts switch on its index.
-	await page.getByRole('navigation', { name: 'Planner', exact: true }).getByRole('link', { name: 'Notes' }).click();
-	await page.getByRole('navigation', { name: 'Notes and gifts' }).getByRole('link', { name: 'Notes' }).click();
+	// Shared notes are a Library collection.
+	await page.getByRole('navigation', { name: 'Planner', exact: true }).getByRole('link', { name: 'Library' }).click();
+	await page.getByRole('navigation', { name: 'Collections' }).getByRole('link', { name: 'Notes' }).click();
 	await page.waitForURL('**/planner/notes');
 	await page.getByRole('button', { name: 'New note' }).click();
 	await page.waitForURL(/\/planner\/notes\/\d+\?new=1$/);
@@ -35,6 +35,16 @@ test('notes: autosave, reload, conflict between two phones', async ({ browser, p
 	await expect(page.getByLabel('Heading')).toHaveValue(heading);
 	await expect(page.getByLabel('Note', { exact: true })).toHaveValue('Network: Home\nPassword: correct horse');
 	const noteUrl = page.url().replace(/\?.*$/, '');
+
+	// Recent items and search return the saved page directly.
+	await page.getByRole('navigation', { name: 'Planner', exact: true }).getByRole('link', { name: 'Library' }).click();
+	await expect(page.getByRole('heading', { name: 'Recently opened' })).toBeVisible();
+	const search = page.getByRole('searchbox');
+	await search.fill('no-matching-' + heading);
+	await expect(page.getByRole('status')).toContainText('No matches');
+	await search.fill(heading);
+	await page.locator('main a').filter({ hasText: heading }).click();
+	await expect(page.getByLabel('Heading')).toHaveValue(heading);
 
 	// A second phone opens the same note.
 	const other = await browser.newPage({ viewport: { width: 390, height: 844 } });

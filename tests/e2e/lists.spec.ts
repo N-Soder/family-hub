@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 
 // Lists and Tasks (ADR-40, ADR-43, ADR-44), phone-sized: each is its own tab and opens straight
 // into its first list, add box on top; the title switches lists, makes new ones and picks which
-// opens first; due and Now items lead the list. Notes and
-// Gifts share the Notes tab, which reopens the side last used; Settings is the header's gear and
+// opens first; due and Now items lead the list. Notes and Gifts live under Library.
+// Settings is the header's gear and
 // Routines opens from Home.
 const PIN = process.env.E2E_PIN ?? '246810';
 const SHOTS = process.env.E2E_SHOTS;
 
 test.use({ viewport: { width: 390, height: 844 } });
 
-test('lists: tabs open the first list, add on top, switcher, Notes · Gifts switch', async ({ page }) => {
+test('lists: tabs open the first list, add on top, switcher, Library navigation', async ({ page }) => {
 	const name = `Jobs ${Math.random().toString(36).slice(2, 6)}`;
 	await page.goto('/planner/login');
 	await page.getByLabel('PIN').fill(PIN);
@@ -19,8 +19,8 @@ test('lists: tabs open the first list, add on top, switcher, Notes · Gifts swit
 
 	// Five tabs; Routines from Home and Settings from the gear.
 	const tabs = page.getByRole('navigation', { name: 'Planner', exact: true });
-	const sides = page.getByRole('navigation', { name: 'Notes and gifts' });
-	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Calendar', 'Lists', 'Tasks', 'Notes']);
+	const collections = page.getByRole('navigation', { name: 'Collections' });
+	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Calendar', 'Lists', 'Tasks', 'Library']);
 	// Routines opens from Home, with a way back.
 	await page.getByRole('link', { name: 'Routines' }).first().click();
 	await page.waitForURL(/\/planner\/routines$/);
@@ -33,7 +33,7 @@ test('lists: tabs open the first list, add on top, switcher, Notes · Gifts swit
 	await tabs.getByRole('link', { name: 'Lists' }).click();
 	await page.waitForURL(/\/planner\/lists$/);
 	await expect(tabs.getByRole('link', { name: 'Lists' })).toHaveAttribute('aria-current', 'page');
-	await expect(sides).toHaveCount(0);
+	await expect(collections).toHaveCount(0);
 
 	// The Lists tab opens straight into its first list (ADR-44): no index, the add box on top.
 	await expect(page.getByRole('heading', { name: 'Shopping', level: 1 })).toBeVisible();
@@ -140,20 +140,20 @@ test('lists: tabs open the first list, add on top, switcher, Notes · Gifts swit
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByRole('status')).toHaveText('Undone.');
 
-	// The Notes tab: Notes · Gifts, and the tab reopens Gifts until Notes is used again.
-	await tabs.getByRole('link', { name: 'Notes' }).click();
-	await page.waitForURL('**/planner/notes');
-	await sides.getByRole('link', { name: 'Gifts' }).click();
+	// Library always opens the collections, even when the last page was Gifts.
+	const library = tabs.getByRole('link', { name: 'Library' });
+	await library.click();
+	await collections.getByRole('link', { name: /Gifts/ }).click();
 	await page.waitForURL('**/planner/gifts');
-	await expect(sides.getByRole('link', { name: 'Gifts' })).toHaveAttribute('aria-current', 'page');
-	await expect(tabs.getByRole('link', { name: 'Notes' })).toHaveAttribute('aria-current', 'page');
+	await expect(library).toHaveAttribute('aria-current', 'page');
 	await page.goto('/planner');
-	await tabs.getByRole('link', { name: 'Notes' }).click();
-	await page.waitForURL('**/planner/gifts');
-	await page.reload();
-	await expect(tabs.getByRole('link', { name: 'Notes' })).toHaveAttribute('href', '/planner/gifts');
-	await sides.getByRole('link', { name: 'Notes' }).click();
+	await library.click();
+	await page.waitForURL('**/planner/library');
+	await collections.getByRole('link', { name: /Notes/ }).click();
 	await page.waitForURL('**/planner/notes');
+	await expect(library).toHaveAttribute('aria-current', 'page');
+	await page.locator('main a.back').click();
+	await expect(collections).toBeVisible();
 
 	// An old link to a to-do list on the Lists side moves to Tasks.
 	await page.goto(listUrl.replace('/planner/tasks', '/planner/lists'));

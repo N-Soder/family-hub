@@ -6,6 +6,11 @@ file truthful; it is the one place that says what exists.
 Status 2026-10-24: **Stage 0 done, Stage 1 done** (Definition of done verified on a clean
 `docker compose up`). Tesserae pinned at 0.475.0; no upgrades yet.
 
+## Planner update · 2026-12-15
+
+- Built simplified Home and Library (ADR-59). Checked the demo at 320, 393 and 820 px in Orca.
+- Built [Recipes and meals](recipes.md) (ADR-60, migration 0013). Library supports manual and URL entry, ingredient filters, scaling and sending missing items to Shopping. Home and Calendar show multiple date-only meals.
+
 ## Wall update · 2026-12-13
 
 - Built the two-column week planner (ADR-58). Checked the Direct simulator and the generated painter with sample calendar and weather data in Orca. E1003 contrast and fit on glass remain unverified.
@@ -363,7 +368,7 @@ Waiting on the owner:
 - Optional **parent approval**: when enabled per member, completions create a *pending* ledger row; approve or reject from the phone; the wall shows pending stars hollow.
 - Child page shows star balance and progress to the next reward; redemption from the phone (wall redemption later).
 - Bonus stars and manual adjustments in the Planner.
-- Dropped from the active roadmap 2026-10-24: meal plan and recipes, second adult login, multiple displays, document import. Triage of the full Skylight list: `docs/skylight-parity.md`.
+- Dropped from the active roadmap 2026-10-24: meal plan and recipes (restored in ADR-60), second adult login, multiple displays, document import. Triage of the full Skylight list: `docs/skylight-parity.md`.
 
 ## Hardware-dependent (when the E1003 arrives)
 

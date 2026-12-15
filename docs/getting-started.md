@@ -18,6 +18,7 @@ today, and every run starts fresh.
 
 - **Planner**: http://localhost:5173/planner, PIN `123456`. Up to 640 px wide it is the phone layout (bottom tabs, Routines
   from Home); wider, the tablet layout (header links with Routines, two columns, an item beside its list).
+  Tap the temperature on Home for the forecast. Library opens Notes, Recipes and Gifts. Try [Recipes](recipes.md) with the demo lemon pasta, then add a meal from Calendar. Recently opened items stay on this device.
 - **Kid view**: http://localhost:5173/planner/kids, or Planner → Routines → **Kid view**.
   It opens on each child's current or next routine; tap the tabs to switch.
 - **Wall**: http://localhost:5173/sim, **Direct** tab. Without Tesserae the Today and Agenda

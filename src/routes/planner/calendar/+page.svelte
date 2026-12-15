@@ -1,10 +1,13 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import CalendarDay from '$lib/components/CalendarDay.svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import type { PageProps } from './$types';
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+	let recipeId = $state('');
+	let adding = $state(false);
 
 	// Calendar files change when Tesserae refreshes its feeds; the change feed covers taps and
 	// edits, so also re-read every few minutes while the page is open.
@@ -32,8 +35,30 @@
 
 <div class="spread">
 	<h1>Calendar</h1>
+	<button class="plain add" aria-expanded={adding} onclick={() => adding = !adding}><Glyph name="plus" size={20} />Meal</button>
 	<a class="find" href="/planner/calendar/search" aria-label="Search the calendar"><Glyph name="search" size={28} /></a>
 </div>
+
+{#if adding}
+	<form class="card" method="POST" action="?/schedule" use:enhance={() => async ({result, update}) => {
+		await update({ reset: false });
+		if (result.type === 'success') { adding = false; recipeId = ''; }
+	}}>
+		<input type="hidden" name="token" value={data.token} />
+		<label class="field">Date<input type="date" name="date" value={page.selected} required /></label>
+		<label class="field">Meal<select name="recipeId" bind:value={recipeId}>
+			<option value="">Type a name</option>
+			{#each data.recipes as r (r.id)}<option value={String(r.id)}>{r.title}</option>{/each}
+		</select></label>
+		{#if !recipeId}<label class="field">Meal name<input name="title" required maxlength="80" placeholder="e.g. Leftovers" /></label>{/if}
+		<button>Add meal</button>
+		<button type="button" class="plain" onclick={() => adding = false}>Cancel</button>
+	</form>
+{/if}
+{#if form?.error}<p role="alert" class="error">{form.error}</p>{/if}
+{#if form?.planned && !adding}
+	<p role="status">Meal added. <a href={to(data.view, form.planned)}>View day</a></p>
+{/if}
 
 <nav class="word-switch" aria-label="Calendar view">
 	<a href={sideHref('week')} class:on={data.view === 'week'} aria-current={data.view === 'week' ? 'page' : undefined} data-sveltekit-replacestate>Week</a>
@@ -41,7 +66,7 @@
 </nav>
 
 {#if !page.connected}
-	<p class="muted">No calendar yet. Calendars added to the wall in Tesserae show up here too.</p>
+	<p class="muted">No external calendar yet. Calendars added to the wall in Tesserae show up here too.</p>
 {/if}
 
 <div class="step">
@@ -76,13 +101,14 @@
 				class:on={c.date === data.month.selected}
 				href={to('month', c.date)}
 				aria-current={c.date === data.month.selected ? 'date' : undefined}
-				aria-label={`${c.label}, ${c.events.length} event${c.events.length === 1 ? '' : 's'}`}
+				aria-label={`${c.label}, ${c.events.length} event${c.events.length === 1 ? '' : 's'}${c.meals.length ? ', ' + c.meals.map((m) => m.title).join(', ') : ''}`}
 				data-sveltekit-replacestate
 				data-sveltekit-noscroll
 			>
 				<b>{c.day}</b>
-				<span class="dots">{#each dots(c.events.length) as _, j (j)}<i></i>{/each}</span>
+				<span class="dots">{#if c.meals.length}<i class="food"></i>{/if}{#each dots(c.events.length) as _, j (j)}<i></i>{/each}</span>
 				<span class="titles" aria-hidden="true">
+					{#if c.meals.length}<span class="food">{c.meals.map((m) => m.title).join(' · ')}</span>{/if}
 					{#each c.events.slice(0, SHOWN) as e (e.key)}<span class:past={e.past}>{e.title}</span>{/each}
 					{#if c.events.length > SHOWN}<span class="plus">+{c.events.length - SHOWN}</span>{/if}
 				</span>
@@ -98,6 +124,10 @@
 {#if page.error}<p class="muted">Some calendars did not load: {page.error}</p>{/if}
 
 <style>
+	.add { margin-left: auto; }
+	.dots .food { background: var(--sun); }
+	.titles .food { color: var(--sun-ink); }
+	@media (max-width: 360px) { h1 { font-size: 1.65rem; } }
 	.find {
 		display: grid;
 		place-items: center;
