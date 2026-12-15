@@ -181,7 +181,7 @@ export type AddResult = { status: 'added' | 'unticked' | 'exists'; itemId: numbe
  * Add an item to the bottom of the list. If the same item (ignoring case and spacing) is
  * already there it is not duplicated: an open one is left alone, a ticked one comes back.
  */
-export function addItem(db: DB, listId: number, title: string, now = new Date()): AddResult {
+export function addItem(db: DB | Tx, listId: number, title: string, now = new Date()): AddResult {
 	const clean = title.trim().replace(/\s+/g, ' ');
 	return db.transaction((tx) => {
 		const same = tx

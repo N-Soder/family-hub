@@ -5,14 +5,12 @@ import { describe, expect, it } from 'vitest';
 import { seededDb, perth } from '../helpers';
 import { member, routineStep, routineTemplate } from '../../src/lib/server/db/schema';
 import type { DB } from '../../src/lib/server/db';
-import { greeting, homePhase, homeView, HOME_DUE_ROWS, HOME_LISTS } from '../../src/lib/server/domain/home';
+import { greeting, homePhase, homeView, HOME_DUE_ROWS } from '../../src/lib/server/domain/home';
 import { activePlan, planDay, startTimer } from '../../src/lib/server/domain/plan';
 import { setStepState } from '../../src/lib/server/domain/toggle';
 import { addItem, createList, setSchedule } from '../../src/lib/server/domain/lists';
-import { createNote, saveNote } from '../../src/lib/server/domain/notes';
 
-// Home (ADR-38): the Board's sources plus today/tomorrow, the baby and lists/notes, ordered by
-// where the day is.
+// Simplified Home (ADR-59).
 const TZ = 'Australia/Perth';
 const DAY = '2026-11-05'; // Thursday; seed: Ari's Morning 06:30–09:00, Bedtime in the evening
 
@@ -63,8 +61,6 @@ describe('home view', () => {
 		expect(v.calendar.connected).toBe(true);
 		expect(v.calendar.today.map((e) => e.title)).toEqual(['Dentist']);
 		expect(v.calendar.tomorrow).toBeNull();
-		expect(v.week).toHaveLength(7);
-		expect(v.week.find((d) => d.today)?.date).toBe(DAY);
 	});
 
 	it('evening, after the last routine: tomorrow shows; during Bedtime too', async () => {
@@ -117,7 +113,7 @@ describe('home view', () => {
 		expect(Date.parse(b.running!.since)).toBe(perth(DAY, '08:30').getTime());
 	});
 
-	it('to do, lists and notes are capped with a count of the rest', async () => {
+	it('only the first two tasks and the remaining count are sent to Home', async () => {
 		const db = await seededDb();
 		const now = perth(DAY, '12:00');
 		const todo = createList(db, { name: 'Jobs', kind: 'todo', icon: 'hammer' }, now);
@@ -125,14 +121,11 @@ describe('home view', () => {
 			const id = addItem(db, todo, `Job ${i}`, now).itemId;
 			setSchedule(db, id, { due: DAY, repeat: null, leadDays: null }, now);
 		}
-		for (let i = 0; i < HOME_LISTS + 1; i++) createList(db, { name: `Extra ${i}`, kind: 'other', icon: 'list' }, now);
-		const n = createNote(db, now);
-		saveNote(db, n, { title: 'Wifi', body: 'password on the fridge', version: 1 }, now);
 		const v = homeView(db, { tz: TZ, now });
-		expect(v.due).toHaveLength(HOME_DUE_ROWS);
+		expect(v.due).toHaveLength(2);
 		expect(v.dueMore).toBeGreaterThanOrEqual(2);
-		expect(v.lists).toHaveLength(HOME_LISTS);
-		expect(v.listsMore).toBeGreaterThan(0);
-		expect(v.notes[0]).toMatchObject({ title: 'Wifi' });
+		expect(v).not.toHaveProperty('week');
+		expect(v).not.toHaveProperty('notes');
+		expect(v).not.toHaveProperty('lists');
 	});
 });

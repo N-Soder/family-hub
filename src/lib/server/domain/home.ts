@@ -1,26 +1,20 @@
 import type { DB } from '../db';
-import { boardKids, weekGrid, type BoardKid, type WeekCell } from './board';
+import { boardKids, type BoardKid } from './board';
 import { calendarView, type CalEvent } from './calendar';
 import { activePlan, firstBaby, planDay } from './plan';
-import { allLists, wallTodo, type WallTodo } from './lists';
-import { editedLabel, listNotes } from './notes';
-import { displayDate, localParts, DEFAULT_TZ } from './time';
+import { wallTodo, type WallTodo } from './lists';
+import { addDays, displayDate, localParts, DEFAULT_TZ } from './time';
+import { plannedMeals, type Meal } from './recipes';
 import { weatherCache, type WallWeather } from '../weather';
 
-// The Planner's Home (ADR-38): the day at a glance on a phone. The Board's sources (weather,
-// each child's routine now, to do, the week) plus the calendar's today and tomorrow, the
-// baby's plan, and one line per list and note. Ticks and the baby's timer only; every card
-// opens its own page for anything else.
-
-export const HOME_DUE_ROWS = 5;
-export const HOME_LISTS = 3;
-export const HOME_NOTES = 2;
+// Home (ADR-59) keeps the first two tasks. Tasks has the full list.
+export const HOME_DUE_ROWS = 2;
 /** From 5 pm Home also shows tomorrow's events. */
 export const EVENING_FROM = 17 * 60;
 
 /**
  * Where the day is, from the routines' own windows:
- * `routine` a child's routine is running (it leads the page), `day` one is still to come today,
+ * `routine` a child's routine is running, `day` one is still to come today,
  * `evening` none is left today (tomorrow's events show).
  */
 export type HomePhase = 'routine' | 'day' | 'evening';
@@ -49,13 +43,11 @@ export interface HomeView {
 	kids: BoardKid[];
 	baby: HomeBaby | null;
 	calendar: { connected: boolean; error: string | null; today: CalEvent[]; tomorrow: CalEvent[] | null };
+	meals: Meal[];
+	tomorrowMeals: Meal[];
 	due: WallTodo[];
 	dueMore: number;
-	lists: Array<{ id: number; name: string; kind: string; icon: string; open: number }>;
-	listsMore: number;
-	notes: Array<{ id: number; title: string; preview: string; edited: string }>;
-	notesMore: number;
-	week: WeekCell[];
+
 }
 
 export function homePhase(kids: BoardKid[]): HomePhase {
@@ -103,8 +95,6 @@ export function homeView(db: DB, opts: { dir?: string; tz?: string; now?: Date; 
 
 	const todo = wallTodo(db, now);
 	const due = todo.slice(0, HOME_DUE_ROWS);
-	const lists = allLists(db, now);
-	const notes = listNotes(db);
 
 	return {
 		date,
@@ -115,13 +105,10 @@ export function homeView(db: DB, opts: { dir?: string; tz?: string; now?: Date; 
 		weather: weatherCache.get(now, tz),
 		kids,
 		baby: homeBaby(db, date, now, tz),
+		meals: plannedMeals(db, local.date),
+		tomorrowMeals: tomorrow ? plannedMeals(db, addDays(local.date, 1)) : [],
 		calendar: { connected: cal.connected, error: cal.error, today, tomorrow },
 		due,
-		dueMore: todo.filter((i) => !i.done).length - due.filter((i) => !i.done).length,
-		lists: lists.slice(0, HOME_LISTS).map((l) => ({ id: l.id, name: l.name, kind: l.kind, icon: l.icon, open: l.open })),
-		listsMore: Math.max(0, lists.length - HOME_LISTS),
-		notes: notes.slice(0, HOME_NOTES).map((n) => ({ id: n.id, title: n.title, preview: n.preview, edited: editedLabel(n.updatedAt, now) })),
-		notesMore: Math.max(0, notes.length - HOME_NOTES),
-		week: weekGrid(db, opts.dir, tz, local.date, now).week
+		dueMore: todo.filter((i) => !i.done).length - due.filter((i) => !i.done).length
 	};
 }

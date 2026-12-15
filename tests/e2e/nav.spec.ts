@@ -16,7 +16,7 @@ async function signIn(browser: Browser, width: number, height: number) {
 test('navigation: six header links on a tablet, five tabs on a phone', async ({ browser }) => {
 	const tablet = await signIn(browser, 820, 1180);
 	const header = tablet.getByRole('navigation', { name: 'Planner pages' });
-	await expect(header.getByRole('link')).toHaveText(['Home', 'Routines', 'Calendar', 'Lists', 'Tasks', 'Notes']);
+	await expect(header.getByRole('link')).toHaveText(['Home', 'Routines', 'Calendar', 'Lists', 'Tasks', 'Library']);
 	await expect(tablet.getByRole('navigation', { name: 'Planner', exact: true })).toBeHidden();
 	for (const link of await header.getByRole('link').all()) {
 		const box = (await link.boundingBox())!;
@@ -42,7 +42,7 @@ test('navigation: six header links on a tablet, five tabs on a phone', async ({ 
 
 	const phone = await signIn(browser, 390, 844);
 	const tabs = phone.getByRole('navigation', { name: 'Planner', exact: true });
-	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Calendar', 'Lists', 'Tasks', 'Notes']);
+	await expect(tabs.getByRole('link')).toHaveText(['Home', 'Calendar', 'Lists', 'Tasks', 'Library']);
 	await expect(phone.getByRole('navigation', { name: 'Planner pages' })).toBeHidden();
 	await phone.goto('/planner/routines');
 	await expect(tabs.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');

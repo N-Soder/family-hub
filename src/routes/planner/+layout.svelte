@@ -1,6 +1,8 @@
 <script lang="ts">
 	import BackLink from '$lib/components/BackLink.svelte';
 	import '$lib/theme.css';
+	import { afterNavigate } from '$app/navigation';
+	import { rememberOpened } from '$lib/library';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
@@ -33,24 +35,18 @@
 			removeEventListener('submit', stopOfflineSubmit, true);
 		};
 	});
-	// Navigation (ADR-45, ADR-53). Phones (640 px and narrower) get five tabs in a bottom bar:
-	// Home, Calendar, Lists, Tasks, Notes; Routines opens from Home with a "‹ Home" back link.
-	// From tablet width the header shows six: Routines joins after Home. Settings (and its setup
-	// pages) is the gear in the header. Notes and Gifts share the Notes tab behind a switch.
-	const NOTES_SIDE = 'fh-notes-side';
-	const SIDES = [
-		['notes', 'Notes'],
-		['gifts', 'Gifts']
-	] as const;
-	let notesHref = $state('/planner/notes');
-	const tabs = $derived([
+	// Library always opens its index. Keep only detail paths on this device (ADR-59).
+	afterNavigate(({ to }) => {
+		if (to && !page.error) rememberOpened(to.url.pathname);
+	});
+	const tabs = [
 		['/planner', 'Home', 'home'],
 		['/planner/calendar', 'Calendar', 'calendar'],
 		['/planner/lists', 'Lists', 'cart'],
 		['/planner/tasks', 'Tasks', 'check'],
-		[notesHref, 'Notes', 'note']
-	]);
-	const links = $derived([tabs[0], ['/planner/routines', 'Routines', 'star'], ...tabs.slice(1)]);
+		['/planner/library', 'Library', 'book']
+	];
+	const links = [tabs[0], ['/planner/routines', 'Routines', 'star'], ...tabs.slice(1)];
 	const at = (href: string) => page.url.pathname === href;
 	const under = (href: string) => at(href) || page.url.pathname.startsWith(href + '/');
 	// Setup lives behind the gear: Settings, its pages, and a routine's or plan's editor
@@ -59,10 +55,6 @@
 	const inSettings = $derived(under('/planner/settings') || setupPages.some(under) || (under('/planner/routines') && !at('/planner/routines')));
 	// The layout draws "‹ Settings" on the top setup pages only; deeper pages draw their own back link.
 	const setupTop = $derived(setupPages.some(at));
-	// Which side of the Notes tab this page is on, if any.
-	const side = $derived(SIDES.find(([s]) => under(`/planner/${s}`))?.[0] ?? null);
-	// The switch shows on the two index pages only, not on a note or a person.
-	const onIndex = $derived(side !== null && page.url.pathname === `/planner/${side}`);
 	// An item's page lives under /planner/lists; a to-do item belongs to the Tasks tab.
 	const itemKind = $derived(under('/planner/lists/item') ? (page.data as { list?: { kind: string } }).list?.kind : undefined);
 	// `bar`: the phone tab bar, where Routines has no tab of its own and lights Home.
@@ -71,31 +63,13 @@
 			? at('/planner') || (bar && at('/planner/routines'))
 			: href === '/planner/routines'
 				? at('/planner/routines')
-				: href === notesHref
-					? side !== null
+				: href === '/planner/library'
+					? under(href) || under('/planner/recipes') || under('/planner/notes') || under('/planner/gifts')
 					: href === '/planner/lists' && itemKind
 						? sideOf(itemKind) === 'lists'
 						: href === '/planner/tasks' && itemKind
 							? sideOf(itemKind) === 'tasks'
 							: under(href);
-	// The Notes tab goes back to whichever side (notes or gifts) this phone used last.
-	onMount(() => {
-		try {
-			const kept = localStorage.getItem(NOTES_SIDE);
-			if (SIDES.some(([s]) => s === kept)) notesHref = `/planner/${kept}`;
-		} catch {
-			/* no storage: notes */
-		}
-	});
-	$effect(() => {
-		if (!side) return;
-		notesHref = `/planner/${side}`;
-		try {
-			localStorage.setItem(NOTES_SIDE, side);
-		} catch {
-			/* private mode: not remembered */
-		}
-	});
 	const signedIn = $derived(!page.url.pathname.startsWith('/planner/login'));
 	// Kid view: full screen on a tablet, no Planner header or tabs (ADR-27).
 	const kids = $derived(under('/planner/kids'));
@@ -129,13 +103,7 @@
 		<!-- Routines is in the header nav from tablet width; only phones need the way back. -->
 		{#if at('/planner/routines')}<BackLink href="/planner" label="Home" class="phone-only" />{/if}
 		{#if under('/planner/calendar/search')}<BackLink href="/planner/calendar" label="Calendar" />{/if}
-		{#if onIndex}
-			<nav class="word-switch" aria-label="Notes and gifts">
-				{#each SIDES as [s, label] (s)}
-					<a href={`/planner/${s}`} class:on={side === s} aria-current={side === s ? 'page' : undefined}>{label}</a>
-				{/each}
-			</nav>
-		{/if}
+		{#if at('/planner/recipes') || at('/planner/notes') || at('/planner/gifts')}<BackLink href="/planner/library" label="Library" />{/if}
 		{@render children()}
 	</main>
 	{#if signedIn}

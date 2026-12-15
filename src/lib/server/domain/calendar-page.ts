@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import type { DB } from '../db';
+import { plannedMeals, type Meal } from './recipes';
 import { member } from '../db/schema';
 import { calendarInstances, type Instance } from './calendar';
 import { addDays, localParts, weekdayOf, DEFAULT_TZ } from './time';
 import { toneAt } from '../../tones';
 
 // The Planner's Calendar tab (ADR-45): a week, a month and a search over the feeds Tesserae
-// downloads (ADR-19). Read only, and only what the calendars say: no routine day types (ADR-46).
+// downloads (ADR-19). External feeds are read only. Local meals join the week and month (ADR-60).
 
 export const SEARCH_YEARS_BACK = 10;
 export const SEARCH_YEARS_AHEAD = 2;
@@ -35,7 +36,7 @@ export const searchQuery = z.object({
 
 export type Who = { name: string; icon: string; tone: number };
 export type PageEvent = { key: string; title: string; time: string | null; location: string | null; who: Who | null; past: boolean };
-export type PageDay = { date: string; weekday: string; day: number; label: string; today: boolean; past: boolean; events: PageEvent[] };
+export type PageDay = { date: string; weekday: string; day: number; label: string; today: boolean; past: boolean; events: PageEvent[]; meals: Meal[] };
 
 type Base = { connected: boolean; error: string | null; label: string; prev: string; next: string; current: boolean; selected: string };
 export type WeekPage = Base & { days: PageDay[] };
@@ -95,6 +96,7 @@ function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: bool
 	const cal = calendarInstances(opts.dir, tz, from, to);
 	const who = whoIs(db);
 	const time = clock(tz);
+	const meals = plannedMeals(db, from, to);
 	const days: PageDay[] = [];
 	for (let date = from; date <= to; date = addDays(date, 1)) {
 		const events = unique(cal.list.filter((i) => onDay(date, i)).sort(order)).map<PageEvent>((i) => ({
@@ -106,7 +108,7 @@ function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: bool
 			past: date === today && !i.allDay && (i.end ?? i.start).getTime() <= now.getTime()
 		}));
 		days.push({
-			date,
+			date, meals: meals.filter((m) => m.date === date),
 			weekday: fmt(date, { weekday: 'short' }),
 			day: Number(date.slice(8)),
 			label: fmt(date, { weekday: 'long', day: 'numeric', month: 'long' }),

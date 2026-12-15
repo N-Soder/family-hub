@@ -7,7 +7,7 @@ import { homeView } from '$lib/server/domain/home';
 import { tapItem, timerFromPlanner, toggleFromPlanner } from '$lib/server/planner';
 import { itemIdForm, parseForm, stepToggleForm, timerForm } from '$lib/server/forms';
 
-// Home (ADR-38): the day at a glance, the page the app opens on. Ticks and the baby's timer
+// Home (ADR-59): the day at a glance, the page the app opens on. Ticks and the baby's timer
 // only; everything else opens its own tab.
 export const load: PageServerLoad = () => ({
 	home: homeView(db(), { dir: env().CALENDAR_DIR, tz: env().TZ_HOUSEHOLD, rollover: hhmm(env().DAY_ROLLOVER) })

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// Gifts (SPEC §5.2, its own side of the Lists tab since ADR-39): add a person and ideas, mark one bought, mark the occasion given, and see
+// Gifts (SPEC §5.2, Library, ADR-59): add a person and ideas, mark one bought, mark the occasion given, and see
 // the "gave this before" notice. Phone-sized, like the everyday Planner.
 const PIN = process.env.E2E_PIN ?? '246810';
 const SHOTS = process.env.E2E_SHOTS;
@@ -14,8 +14,8 @@ test('gifts: ideas, bought, given and history', async ({ page }) => {
 	await page.getByRole('button', { name: 'Unlock' }).click();
 	await page.waitForURL('**/planner');
 
-	await page.goto('/planner/notes');
-	await page.getByRole('navigation', { name: 'Notes and gifts' }).getByRole('link', { name: 'Gifts' }).click();
+	await page.goto('/planner/library');
+	await page.getByRole('navigation', { name: 'Collections' }).getByRole('link', { name: 'Gifts' }).click();
 	await page.waitForURL('**/planner/gifts');
 	if (await page.getByRole('button', { name: 'Person' }).isVisible()) await page.getByRole('button', { name: 'Person' }).click();
 	await page.getByPlaceholder('e.g. Mum').fill(name);

@@ -27,6 +27,8 @@
 		"@node-rs/argon2": "^2.0.2",
 		"better-sqlite3": "^13.2.0",
 		"drizzle-orm": "^0.45.4",
+		"htmlparser2": "10.0.0",
+		"ipaddr.js": "2.2.0",
 		"node-ical": "0.27.6",
 		"zod": "^4.0.0"
 	},
