@@ -108,7 +108,7 @@ test('kid view: a finished routine stays finished, and its "All done!" star keep
 	await expect(page.locator('.party .big svg')).toHaveAttribute('width', '300');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).animationName)).toContain('flood');
 	expect(await page.locator('.party .flood').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(colour);
-	// ADR-51/55: the colour's name and its everyday colour ("Aqua blue") under the star, and again
+	// ADR-61: the everyday colour and name ("Blue Aqua") under the star, and again
 	// by "All done!" once it closes.
 	const name = (await page.locator('.party .cname').textContent())!;
 	expect(STAR_COLOURS.map(starLabel)).toContain(name);
@@ -168,5 +168,10 @@ test('kid view: an iPad on its side keeps several columns and fits without scrol
 	await expect.poll(columns).toBeGreaterThanOrEqual(3);
 	// …and the rows shrink a little so all six fit without scrolling.
 	await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+	// The finished banner can shorten the cards. The picture still gets over half the height.
+	const pictureShare = () => page.locator('.step').first().evaluate((card) =>
+		card.querySelector('.icon svg')!.getBoundingClientRect().height / card.getBoundingClientRect().height
+	);
+	await expect.poll(pictureShare).toBeGreaterThan(0.5);
 	await page.close();
 });
