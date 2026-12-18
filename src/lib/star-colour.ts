@@ -7,7 +7,7 @@
 export const STAR_COLOURS = ['tomato', 'tangerine', 'sun', 'lime', 'leaf', 'teal', 'aqua', 'sky', 'periwinkle', 'plum', 'berry', 'rose'] as const;
 export type StarColour = (typeof STAR_COLOURS)[number];
 
-/** The everyday colour each one belongs to, shown after its name ("Aqua blue", ADR-55). */
+/** The everyday colour each one belongs to, shown first (ADR-61). */
 export const STAR_FAMILY: Record<StarColour, string> = {
 	tomato: 'red',
 	tangerine: 'orange',
@@ -19,12 +19,12 @@ export const STAR_FAMILY: Record<StarColour, string> = {
 	sky: 'blue',
 	periwinkle: 'purple',
 	plum: 'purple',
-	berry: 'pink',
+	berry: 'purple',
 	rose: 'pink'
 };
 
-/** What the kid view shows for a star: "Aqua blue". */
-export const starLabel = (c: StarColour) => `${c[0].toUpperCase()}${c.slice(1)} ${STAR_FAMILY[c]}`;
+const capitalise = (word: string) => word[0].toUpperCase() + word.slice(1);
+export const starLabel = (c: StarColour) => `${capitalise(STAR_FAMILY[c])} ${capitalise(c)}`;
 
 /** A new star differs from this many before it. */
 export const NO_REPEAT = 3;

@@ -4,6 +4,7 @@
 	import { updated } from '$app/state';
 	import { onMount } from 'svelte';
 	import { SvelteMap } from 'svelte/reactivity';
+	import StepPicture from './StepPicture.svelte';
 	import Glyph from '$lib/components/Glyph.svelte';
 	import { cue, releaseAudio, setSoundOn, soundOn, unlockAudio } from '$lib/kid-feedback';
 	import { KIDS_KEY } from '$lib/prefs';
@@ -320,6 +321,7 @@
 		fit();
 		const ro = new ResizeObserver(fit);
 		ro.observe(page);
+		ro.observe(grid);
 		addEventListener('resize', fit);
 		return () => {
 			ro.disconnect();
@@ -368,25 +370,26 @@
 	{:else if !routine}
 		<p class="empty"><Glyph name="sun" size={64} /><br />Nothing to do today!</p>
 	{:else}
-		{#if kid.routines.length > 1}
-			<div class="routines" role="tablist" aria-label="Routine">
-				{#each kid.routines as r (r.id)}
-					<button role="tab" aria-selected={routine.id === r.id} onclick={() => ((pickedRoutine = r.id), cue('hint', sound))}>
-						{r.name}{#if r.running}<span class="now">now</span>{/if}
-					</button>
+		<div class="progress">
+			{#if kid.routines.length > 1}
+				<div class="routines" role="tablist" aria-label="Routine">
+					{#each kid.routines as r (r.id)}
+						<button role="tab" aria-selected={routine.id === r.id} onclick={() => ((pickedRoutine = r.id), cue('hint', sound))}>
+							{r.name}{#if r.running}<span class="now">now</span>{/if}
+						</button>
+					{/each}
+				</div>
+			{:else}
+				<h2 class="rname">{routine.name}</h2>
+			{/if}
+
+			<!-- Yellow as they light up, and still yellow once finished (ADR-50). -->
+			<div class="stars" role="img" aria-label={`${doneCount} of ${routine.steps.length} done`}>
+				{#each routine.steps as s (s.id)}
+					<span class="star" class:lit={isDone(s)}><Glyph name="star" size={34} /></span>
 				{/each}
 			</div>
-		{:else}
-			<h2 class="rname">{routine.name}</h2>
-		{/if}
-
-		<!-- Yellow as they light up, and still yellow once finished (ADR-50). -->
-		<div class="stars" role="img" aria-label={`${doneCount} of ${routine.steps.length} done`}>
-			{#each routine.steps as s (s.id)}
-				<span class="star" class:lit={isDone(s)}><Glyph name="star" size={34} /></span>
-			{/each}
 		</div>
-
 		<ul class="grid" class:picture={kid.picture} bind:this={gridEl} style:grid-template-columns={columns ? `repeat(${columns}, minmax(0, 1fr))` : undefined} style:grid-auto-rows={rowMin ? `minmax(${rowMin}px, 1fr)` : undefined}>
 			{#each routine.steps as s, i (s.id)}
 				{@const done = isDone(s)}
@@ -408,7 +411,7 @@
 						onpointercancel={() => end(s.id)}
 						onclick={(e) => key(e, s)}
 					>
-						<span class="icon"><Glyph name={s.icon} size={kid.picture ? 132 : 100} /></span>
+						<span class="icon"><StepPicture name={s.icon} /></span>
 						<span class="title">{s.title}</span>
 						<span class="badge" aria-hidden="true"><Glyph name="check" size={36} /></span>
 						{#if hintFor === s.id}<span class="hint">Hold to undo</span>{/if}
@@ -527,11 +530,18 @@
 	.sound[aria-pressed='false'] {
 		color: var(--muted);
 	}
+	.progress {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 16px;
+	}
 	.routines {
 		display: flex;
 		gap: 10px;
 		flex-wrap: wrap;
-		margin-bottom: 14px;
 	}
 	.routines button {
 		min-height: 64px;
@@ -558,13 +568,13 @@
 	}
 	.rname {
 		font-size: 2rem;
-		margin: 0 0 12px;
+		margin: 0;
 	}
 	.stars {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 6px;
-		margin: 0 0 20px;
+		margin: 0;
 		color: var(--line-strong);
 		--glyph-bg-opacity: 0.6;
 	}
@@ -600,7 +610,7 @@
 		flex: 1;
 		width: 100%;
 		min-height: 0;
-		padding: 22px 16px 20px;
+		padding: 12px 14px 14px;
 		border-radius: 32px;
 		border: 4px solid var(--tone);
 		background: var(--tone-soft);
@@ -609,7 +619,7 @@
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
-		gap: 14px;
+		gap: 6px;
 		box-shadow: 0 8px 0 color-mix(in srgb, var(--tone) 55%, transparent);
 		transition:
 			transform 0.12s ease,
@@ -618,7 +628,7 @@
 			opacity 0.2s;
 		overflow: hidden;
 		--glyph-bg: var(--tone);
-		--glyph-bg-opacity: 0.35;
+		--glyph-bg-opacity: 0.48;
 		/* The picture grows with the card (ADR-57). */
 		container-type: size;
 	}
@@ -627,18 +637,17 @@
 		box-shadow: 0 2px 0 color-mix(in srgb, var(--tone) 55%, transparent);
 	}
 	.icon {
-		display: grid;
-		color: var(--tone-ink);
+		width: 80%;
+		height: 74cqh;
+		min-height: 0;
 	}
-	.icon :global(svg) {
-		/* Leaves room for the title and padding on a short card. */
-		width: clamp(48px, min(100cqh - 110px, 55cqh), 50cqw);
-		height: auto;
-	}
-	.picture .icon :global(svg) {
-		width: clamp(56px, min(100cqh - 100px, 62cqh), 60cqw);
+	.picture .icon {
+		height: 82cqh;
 	}
 	.title {
+		overflow-wrap: anywhere;
+		flex: none;
+		max-width: 100%;
 		font-size: 1.7rem;
 		font-weight: 700;
 		line-height: 1.15;
@@ -791,6 +800,13 @@
 	}
 	/* Phone (width only, ADR-53). */
 	@media (max-width: 640px) {
+		.top {
+			flex-wrap: wrap;
+			justify-content: space-between;
+		}
+		.who {
+			flex-basis: 100%;
+		}
 		.kids {
 			padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
 		}

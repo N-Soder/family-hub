@@ -58,9 +58,12 @@ describe('star colour', () => {
 		for (const c of STAR_COLOURS) expect(css).toMatch(new RegExp(`--${c}: #[0-9a-f]{6};`));
 	});
 
-	it('names each colour with its everyday colour (ADR-55)', () => {
-		expect(starLabel('aqua')).toBe('Aqua blue');
-		expect(starLabel('tomato')).toBe('Tomato red');
-		expect(starLabel('periwinkle')).toBe('Periwinkle purple');
+	it('puts the everyday colour first (ADR-61)', () => {
+		expect(starLabel('plum')).toBe('Purple Plum');
+		expect(starLabel('berry')).toBe('Purple Berry');
+		expect(starLabel('rose')).toBe('Pink Rose');
+		expect(starLabel('aqua')).toBe('Blue Aqua');
+		expect(starLabel('tomato')).toBe('Red Tomato');
+		expect(starLabel('periwinkle')).toBe('Purple Periwinkle');
 	});
 });

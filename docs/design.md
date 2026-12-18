@@ -187,3 +187,13 @@ Applies to Lists, Tasks, Notes, Gifts and any new Planner screen with an index a
   Every grey is a multiple of 17, so it lands flat.
 - Check the outcome in `render_preview` and on the panel: grey 10/11 contrast, patch size when
   a duotone row toggles.
+
+## Kid routines
+
+The [picture grid](screenshots/kids-grid.png) at `/planner/kids` shares a row between
+routine tabs and progress stars when space allows. Six steps fit in three columns on a landscape iPad
+and [two in portrait](screenshots/ipad-kid-view.png).
+
+`StepPicture.svelte` adds bubbles, a shirt heart and book details to the shared SVGs and
+draws a smiling tooth. The celebration and finished banner show the everyday colour first
+(e.g. Purple Plum). Berry belongs to purple and Rose to pink.
