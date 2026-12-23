@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { perth, seededDb } from '../helpers';
 import { occurrence } from '../../src/lib/server/db/schema';
-import { setRainbow, todayBoard } from '../../src/lib/server/planner';
+import { setRainbow, setChristmas, todayBoard } from '../../src/lib/server/planner';
 import { parseForm, rainbowForm } from '../../src/lib/server/forms';
 
 // ADR-52: a grown-up turns on a rainbow "All done!" star for one of today's routines.
@@ -20,6 +20,24 @@ describe('rainbow star', () => {
 		expect(rainbow(second.occurrence.id)).toBe(false);
 		expect(setRainbow(db, first.occurrence.id, false, MON_7AM)).toBe(true);
 		expect(rainbow(first.occurrence.id)).toBe(false);
+	});
+
+	it('switches between Christmas and rainbow for today, independently per routine', async () => {
+		const db = await seededDb();
+		const [first, second] = todayBoard(db, MON_7AM).find((b) => b.member.kind === 'child')!.routines;
+		const state = (id: number) => db.select().from(occurrence).where(eq(occurrence.id, id)).get()!;
+		expect(state(first.occurrence.id).christmas).toBe(false);
+		expect(setRainbow(db, first.occurrence.id, true, MON_7AM)).toBe(true);
+		expect(setChristmas(db, first.occurrence.id, true, MON_7AM)).toBe(true);
+		expect(state(first.occurrence.id)).toMatchObject({ christmas: true, rainbow: false });
+		expect(state(second.occurrence.id).christmas).toBe(false);
+		expect(setRainbow(db, first.occurrence.id, true, MON_7AM)).toBe(true);
+		expect(state(first.occurrence.id)).toMatchObject({ christmas: false, rainbow: true });
+		expect(setChristmas(db, first.occurrence.id, true, perth('2026-10-27', '07:00'))).toBe(false);
+		expect(setChristmas(db, 99999, true, MON_7AM)).toBe(false);
+		expect(setChristmas(db, first.occurrence.id, true, MON_7AM)).toBe(true);
+		expect(setChristmas(db, first.occurrence.id, false, MON_7AM)).toBe(true);
+		expect(state(first.occurrence.id)).toMatchObject({ christmas: false, rainbow: false });
 	});
 
 	it("refuses a routine that is not today's", async () => {

@@ -150,6 +150,12 @@
 							<span class="rb-star" aria-hidden="true"></span>{r.occurrence.rainbow ? 'Rainbow star on' : 'Rainbow star'}
 						</button>
 					</form>
+					<form method="POST" action="?/christmas" use:enhance={keep()} class="rainbow-form christmas-form">
+						<input type="hidden" name="occurrenceId" value={r.occurrence.id} />
+						<button class="rainbow christmas" class:on={r.occurrence.christmas} name="on" value={r.occurrence.christmas ? '0' : '1'} aria-pressed={r.occurrence.christmas}>
+							<span class="rb-star" aria-hidden="true"></span>{r.occurrence.christmas ? 'Christmas star on' : 'Christmas star'}
+						</button>
+					</form>
 				{/if}
 			</div>
 			<ul class="card steps">
@@ -187,6 +193,7 @@
 	.rainbow-form {
 		margin-left: auto;
 	}
+	.christmas-form { margin-left: 0; }
 	.rainbow {
 		display: inline-flex;
 		align-items: center;
@@ -214,6 +221,7 @@
 	.rainbow.on .rb-star {
 		background: var(--rainbow);
 	}
+	.christmas.on .rb-star { background: linear-gradient(135deg, #bc2635 0 35%, #f4c64c 35% 65%, #23834e 65%); }
 	/* Not on a tablet or a computer, so the kids never see it (ADR-52). */
 	@media (min-width: 641px) {
 		.rainbow-form {

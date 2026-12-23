@@ -20,6 +20,7 @@ export const load: PageServerLoad = () => {
 				start: r.template.windowStart,
 				running: r.running,
 				rainbow: r.occurrence.rainbow,
+				christmas: r.occurrence.christmas,
 				steps: r.steps.map((s) => ({ id: s.id, title: s.titleSnapshot, icon: s.iconSnapshot, done: Boolean(s.completedAt) }))
 			}));
 			// Open on the routine on the wall now, else the next one today, else the last one.

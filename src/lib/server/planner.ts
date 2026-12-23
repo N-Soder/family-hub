@@ -169,7 +169,18 @@ export function syncTemplateToday(db: DB, templateId: number, now = new Date()):
 export function setRainbow(db: DB, occurrenceId: number, on: boolean, now = new Date()): boolean {
 	const res = db
 		.update(occurrence)
-		.set({ rainbow: on })
+		.set(on ? { rainbow: true, christmas: false } : { rainbow: false })
+		.where(and(eq(occurrence.id, occurrenceId), eq(occurrence.localDate, today(now))))
+		.run();
+	if (!res.changes) return false;
+	publish({ type: 'change', memberId: null, reason: 'planner' });
+	return true;
+}
+
+/** Set the Christmas surprise for today's routine, keeping the special modes exclusive. */
+export function setChristmas(db: DB, occurrenceId: number, on: boolean, now = new Date()): boolean {
+	const res = db.update(occurrence)
+		.set(on ? { christmas: true, rainbow: false } : { christmas: false })
 		.where(and(eq(occurrence.id, occurrenceId), eq(occurrence.localDate, today(now))))
 		.run();
 	if (!res.changes) return false;

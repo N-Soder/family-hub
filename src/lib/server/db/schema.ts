@@ -83,7 +83,8 @@ export const occurrence = sqliteTable(
 		dayTypeId: integer('day_type_id').references(() => dayType.id),
 		generatedAt: text('generated_at').notNull(),
 		// A grown-up's surprise: this routine's "All done!" star is a rainbow (ADR-52).
-		rainbow: integer('rainbow', { mode: 'boolean' }).notNull().default(false)
+		rainbow: integer('rainbow', { mode: 'boolean' }).notNull().default(false),
+		christmas: integer('christmas', { mode: 'boolean' }).notNull().default(false)
 	},
 	(t) => [uniqueIndex('occurrence_template_date').on(t.templateId, t.localDate)]
 );
