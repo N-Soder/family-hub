@@ -435,13 +435,22 @@
 				<span class="festive-decor" aria-hidden="true">
 					<svg class="cane cane-left" viewBox="0 0 100 210"><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#fffaf0" stroke-width="25" stroke-linecap="round"/><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#c82d38" stroke-width="25" stroke-linecap="butt" stroke-dasharray="16 17"/></svg>
 					<svg class="cane cane-right" viewBox="0 0 100 210"><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#fffaf0" stroke-width="25" stroke-linecap="round"/><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#c82d38" stroke-width="25" stroke-linecap="butt" stroke-dasharray="16 17"/></svg>
-					<span class="festive-icon tree">🎄</span><span class="festive-icon present">🎁</span>
+					<span class="festive-icon present">🎁</span>
 					<span class="festive-icon snow snow-one">❄</span><span class="festive-icon snow snow-two">❄</span><span class="festive-icon snow snow-three">✦</span>
 				</span>
 			{/if}
-			<span class="big">
+			<span class="big" class:christmas-tree={christmas}>
 				<span class="halo" aria-hidden="true"></span>
-				{#if rainbow || christmas}<span class="rainbow-star" class:christmas-star={christmas} style:--s="300px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={300} />{/if}
+				{#if christmas}
+					<span class="rainbow-star christmas-star tree-star" style:--s="105px" aria-hidden="true"><span></span></span>
+					<svg class="tree-picture" viewBox="0 0 280 250" aria-hidden="true">
+						<path d="M120 218h40v30h-40z" fill="#9b6039"/>
+						<path d="M140 4 78 83h26L48 150h28L18 223h244l-58-73h28l-56-67h26z" fill="#23834e" stroke="#17663b" stroke-width="5" stroke-linejoin="round"/>
+						<path d="M93 74q47 28 94 0M69 139q71 38 142 0M48 201q92 38 184 0" fill="none" stroke="#f4c64c" stroke-width="6" stroke-linecap="round"/>
+						<g fill="#c82d38"><circle cx="111" cy="95" r="7"/><circle cx="170" cy="118" r="7"/><circle cx="91" cy="169" r="7"/><circle cx="196" cy="184" r="7"/></g>
+						<g fill="#fff5da"><circle cx="153" cy="69" r="6"/><circle cx="119" cy="142" r="6"/><circle cx="157" cy="190" r="6"/></g>
+					</svg>
+				{:else if rainbow}<span class="rainbow-star" style:--s="300px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={300} />{/if}
 			</span>
 			<span class="cname">{starName}</span>
 			<span class="yay">All done!</span>
@@ -986,7 +995,9 @@
 	.cane-left { left: 12%; transform: rotate(-25deg); }
 	.cane-right { right: 12%; transform: scaleX(-1) rotate(-25deg); }
 	.festive-icon { position: absolute; line-height: 1; }
-	.tree { left: 8%; bottom: 12%; font-size: clamp(45px, 9vw, 100px); }
+	.big.christmas-tree { display: flex; flex-direction: column; gap: 0; }
+	.tree-star { z-index: 1; margin-bottom: -17px; }
+	.tree-picture { display: block; width: min(280px, 38vw); height: auto; }
 	.present { right: 9%; bottom: 12%; font-size: clamp(45px, 9vw, 100px); }
 	.snow { color: #fff; text-shadow: 0 1px 5px #6fb89a; font-size: clamp(30px, 5vw, 65px); }
 	.snow-one { left: 24%; top: 12%; } .snow-two { right: 22%; top: 10%; } .snow-three { right: 8%; top: 42%; color: #e6b931; }
