@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { db } from '$lib/server/db';
-import { dayTypes, regenerateToday, retimeFromPlanner, setOverride, setRainbow, syncCalendarDays, timerFromPlanner, today, todayBoard, toggleFromPlanner } from '$lib/server/planner';
+import { dayTypes, regenerateToday, retimeFromPlanner, setOverride, setRainbow, setChristmas, syncCalendarDays, timerFromPlanner, today, todayBoard, toggleFromPlanner } from '$lib/server/planner';
 import { overrideForm, parseForm, rainbowForm, retimeForm, stepToggleForm, timerForm } from '$lib/server/forms';
 import { env } from '$lib/server/env';
 
@@ -27,6 +27,11 @@ export const actions: Actions = {
 		const p = parseForm(rainbowForm, await request.formData());
 		if (!p.success) return fail(400, { error: 'Bad routine' });
 		if (!setRainbow(db(), p.data.occurrenceId, p.data.on)) return fail(400, { error: 'That routine is not today’s. Reload the page.' });
+	},
+	christmas: async ({ request }) => {
+		const p = parseForm(rainbowForm, await request.formData());
+		if (!p.success) return fail(400, { error: 'Bad routine' });
+		if (!setChristmas(db(), p.data.occurrenceId, p.data.on)) return fail(400, { error: 'That routine is not today’s. Reload the page.' });
 	},
 	/** A baby's plan: correct when a ticked step happened. */
 	retime: async ({ request }) => {

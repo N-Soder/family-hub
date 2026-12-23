@@ -73,7 +73,7 @@ these exact values (also at the top of `src/lib/theme.css`):
 | wide | `@media (min-width: 1024px)` | tablet landscape and computers: roomier gaps |
 
 No other breakpoints, except the Board's TV query (`min-width: 1500px` and `min-aspect-ratio: 3/2`).
-The Rainbow star switch (ADR-52) hides from 641 px, so it shows only in the phone shell.
+The Rainbow and Christmas star switches (ADR-52, ADR-56) hides from 641 px, so it shows only in the phone shell.
 
 **Navigation.** Phones: five tabs, **Home · Calendar · Lists · Tasks · Library**; Routines opens
 from Home with a "‹ Home" back link. Tablets: six header links, **Home · Routines · Calendar ·

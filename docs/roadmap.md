@@ -374,3 +374,5 @@ Waiting on the owner:
 
 See `docs/testing.md` §4. Portrait touch calibration, real tap latency, buzzer, always-on
 power behaviour, quiet-hours touch-off, button mapping.
+
+- **Christmas star (ADR-56):** phone switch per routine, red/green/gold celebration and finished star, mutually exclusive with Rainbow; migration 0014.

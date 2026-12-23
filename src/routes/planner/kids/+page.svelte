@@ -61,9 +61,10 @@
 	// A grown-up can make this routine's star a rainbow from their phone (ADR-52). Only the big
 	// star and the one by "All done!"; the progress row stays yellow.
 	const rainbow = $derived(Boolean(routine?.rainbow));
-	const starName = $derived(rainbow ? 'Rainbow' : starLabel(starColour));
+	const christmas = $derived(Boolean(routine?.christmas));
+	const starName = $derived(christmas ? 'Christmas' : rainbow ? 'Rainbow' : starLabel(starColour));
 	// Halo and name shade for a rainbow: one calm colour from the set.
-	const starVar = $derived(rainbow ? 'var(--periwinkle)' : `var(--${starColour})`);
+	const starVar = $derived(christmas ? 'var(--leaf)' : rainbow ? 'var(--periwinkle)' : `var(--${starColour})`);
 	$effect(() => {
 		if (kid && routine && allDone) starColour = starColourFor(starStore, kid.id, routine.id);
 	});
@@ -423,23 +424,31 @@
 
 	{#if celebrate}
 		<!-- ADR-48: the colour floods the screen from the last card, then pulls back into the star. -->
-		<button class="party" class:rainbow onclick={closeParty} aria-label="All done! Tap to close" style:--star={starVar} style:--fx={`${floodFrom.x}%`} style:--fy={`${floodFrom.y}%`}>
+		<button class="party" class:rainbow class:christmas onclick={closeParty} aria-label="All done! Tap to close" style:--star={starVar} style:--fx={`${floodFrom.x}%`} style:--fy={`${floodFrom.y}%`}>
 			<span class="flood" aria-hidden="true"></span>
 			<span class="burst" aria-hidden="true">
 				{#each STARS as st, i (i)}
 					<span class="fly" style:--tone={`var(--${st.c})`} style:--a={`${st.a}deg`} style:--d={`${st.d}px`}><Glyph name="star" size={48} /></span>
 				{/each}
 			</span>
+			{#if christmas}
+				<span class="festive-decor" aria-hidden="true">
+					<svg class="cane cane-left" viewBox="0 0 100 210"><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#fffaf0" stroke-width="25" stroke-linecap="round"/><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#c82d38" stroke-width="25" stroke-linecap="butt" stroke-dasharray="16 17"/></svg>
+					<svg class="cane cane-right" viewBox="0 0 100 210"><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#fffaf0" stroke-width="25" stroke-linecap="round"/><path d="M70 190V58C70 15 18 15 18 58" fill="none" stroke="#c82d38" stroke-width="25" stroke-linecap="butt" stroke-dasharray="16 17"/></svg>
+					<span class="festive-icon tree">🎄</span><span class="festive-icon present">🎁</span>
+					<span class="festive-icon snow snow-one">❄</span><span class="festive-icon snow snow-two">❄</span><span class="festive-icon snow snow-three">✦</span>
+				</span>
+			{/if}
 			<span class="big">
 				<span class="halo" aria-hidden="true"></span>
-				{#if rainbow}<span class="rainbow-star" style:--s="300px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={300} />{/if}
+				{#if rainbow || christmas}<span class="rainbow-star" class:christmas-star={christmas} style:--s="300px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={300} />{/if}
 			</span>
 			<span class="cname">{starName}</span>
 			<span class="yay">All done!</span>
 			<span class="sub">Great job, {kid?.name}!</span>
 		</button>
 	{/if}
-	{#if allDone && !celebrate}<p class="finished" class:rainbow style:--star={starVar}><span class="small-star">{#if rainbow}<span class="rainbow-star" style:--s="28px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={28} />{/if}</span> All done! <span class="cname-small">{starName}</span></p>{/if}
+	{#if allDone && !celebrate}<p class="finished" class:rainbow class:christmas style:--star={starVar}><span class="small-star">{#if rainbow || christmas}<span class="rainbow-star" class:christmas-star={christmas} style:--s="28px" aria-hidden="true"><span></span></span>{:else}<Glyph name="star" size={28} />{/if}</span> All done! <span class="cname-small">{starName}</span></p>{/if}
 </div>
 
 <style>
@@ -971,6 +980,17 @@
 	.party.rainbow .flood {
 		background: var(--rainbow);
 	}
+	.party.christmas { background: radial-gradient(ellipse at center, #fff9db 0%, #e6f4e8 70%, #cce9d5 100%); }
+	.festive-decor { position: absolute; inset: 0; pointer-events: none; animation: rise 0.5s 1.2s both; }
+	.cane { position: absolute; width: clamp(65px, 13vw, 140px); height: auto; top: 27%; filter: drop-shadow(0 5px 3px #36664433); }
+	.cane-left { left: 12%; transform: rotate(-25deg); }
+	.cane-right { right: 12%; transform: scaleX(-1) rotate(-25deg); }
+	.festive-icon { position: absolute; line-height: 1; }
+	.tree { left: 8%; bottom: 12%; font-size: clamp(45px, 9vw, 100px); }
+	.present { right: 9%; bottom: 12%; font-size: clamp(45px, 9vw, 100px); }
+	.snow { color: #fff; text-shadow: 0 1px 5px #6fb89a; font-size: clamp(30px, 5vw, 65px); }
+	.snow-one { left: 24%; top: 12%; } .snow-two { right: 22%; top: 10%; } .snow-three { right: 8%; top: 42%; color: #e6b931; }
+	.party.christmas .flood { background: conic-gradient(#bc2635, #f4c64c, #23834e, #bc2635); }
 	.rainbow-star {
 		display: block;
 		position: relative;
@@ -986,6 +1006,7 @@
 		background: var(--rainbow);
 		animation: turn 6s linear infinite;
 	}
+	.christmas-star > span { background: conic-gradient(#bc2635, #f4c64c, #23834e, #bc2635, #f4c64c, #23834e, #bc2635); }
 	@keyframes turn {
 		to {
 			transform: rotate(360deg);

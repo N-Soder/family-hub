@@ -1,0 +1,1 @@
+ALTER TABLE `occurrence` ADD `christmas` integer DEFAULT false NOT NULL;
