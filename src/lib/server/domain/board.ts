@@ -1,7 +1,8 @@
 import { and, asc, eq, gte, isNull, lte } from 'drizzle-orm';
 import type { DB } from '../db';
 import { list, listItem, member } from '../db/schema';
-import { addDays, hhmm, localParts, DEFAULT_TZ } from './time';
+import { env } from '../env';
+import { addDays, hhmm, localParts } from './time';
 import { calendarInstances, type Instance } from './calendar';
 import { dayTypeById, getOrCreateOccurrence, occurrenceSteps, resolveDayType, templatesForMember } from './routines';
 import { selectActive, selectNext } from './windows';
@@ -212,11 +213,11 @@ export function weekGrid(db: DB, dir: string | undefined, tz: string, today: str
 }
 
 export function boardView(db: DB, opts: { dir?: string; tz?: string; now?: Date; rollover?: number } = {}): BoardView {
-	const tz = opts.tz ?? DEFAULT_TZ;
+	const tz = opts.tz ?? env().TZ_HOUSEHOLD;
 	const now = opts.now ?? new Date();
 	const date = displayDate(now, tz, opts.rollover);
 	const today = localParts(now, tz).date;
-	const todo = wallTodo(db, now);
+	const todo = wallTodo(db, now, tz);
 	const shownTodo = todo.length <= BOARD_TODO_ROWS ? todo : todo.slice(0, BOARD_TODO_ROWS - 1);
 	const grid = weekGrid(db, opts.dir, tz, today, now);
 	return {
@@ -228,7 +229,7 @@ export function boardView(db: DB, opts: { dir?: string; tz?: string; now?: Date;
 		baby: baby(db, date, now, tz),
 		todo: shownTodo,
 		todoMore: todo.filter((i) => !i.done).length - shownTodo.filter((i) => !i.done).length,
-		lists: wallLists(db, now),
+		lists: wallLists(db, now, tz),
 		...grid
 	};
 }

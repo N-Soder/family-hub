@@ -37,9 +37,9 @@ for the kids. No cloud, no subscription.
 
 ## Status
 
-Pre-1.0 and in daily use by one household. It was built for that household, so a few things
-are assumptions rather than settings: routines run on `Australia/Perth` time, the wall layout
-targets the E1003, and the Planner has one shared PIN (no per-adult accounts yet). The
+Pre-1.0 and in daily use by one household. Set `TZ_HOUSEHOLD` for your local time zone
+(default `Australia/Perth`). The wall layout targets the E1003, and the Planner has one
+shared PIN (no per-adult accounts yet). The
 [roadmap](docs/roadmap.md) says what is done and what is next. Issues and pull requests are
 welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 

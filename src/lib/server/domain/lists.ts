@@ -2,7 +2,8 @@ import { and, asc, desc, eq, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm
 import type { DB } from '../db';
 import { list, listItem, listItemLog, listShop } from '../db/schema';
 import { sideOf } from '../../lists-side';
-import { addDays, localParts, DEFAULT_TZ } from './time';
+import { env } from '../env';
+import { addDays, localParts } from './time';
 import {
 	addInterval,
 	autoLeadDays,
@@ -29,7 +30,7 @@ export type TickSource = 'wall' | 'board' | 'planner';
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
 /** The household's calendar date (due dates and "done on" use it). */
-export const localToday = (now = new Date(), tz = DEFAULT_TZ) => localParts(now, tz).date;
+export const localToday = (now = new Date(), tz = env().TZ_HOUSEHOLD) => localParts(now, tz).date;
 
 export type ItemRow = typeof listItem.$inferSelect;
 
@@ -519,9 +520,9 @@ export interface WallList {
  * The first lists with what the wall shows of each: open items, plus items ticked in the last
  * two minutes. Repeating items show only once they are due soon (or were just done).
  */
-export function wallLists(db: DB, now = new Date()): WallList[] {
+export function wallLists(db: DB, now: Date, tz: string): WallList[] {
 	const since = new Date(now.getTime() - WALL_TICK_GRACE_MS).toISOString();
-	const today = localToday(now);
+	const today = localToday(now, tz);
 	return db
 		.select()
 		.from(list)
@@ -581,9 +582,9 @@ export interface WallTodo {
  * Items ticked in the last two minutes stay (struck through) so a mis-tap can be undone.
  * Shopping is excluded.
  */
-export function wallTodo(db: DB, now = new Date()): WallTodo[] {
+export function wallTodo(db: DB, now: Date, tz: string): WallTodo[] {
 	const since = new Date(now.getTime() - WALL_TICK_GRACE_MS).toISOString();
-	const today = localToday(now);
+	const today = localToday(now, tz);
 	const horizon = addDays(today, WALL_TODO_DAYS);
 	const kinds = new Map(db.select({ id: list.id, kind: list.kind }).from(list).all().map((l) => [l.id, l.kind]));
 	const rows = db

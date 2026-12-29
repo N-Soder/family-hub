@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { DB } from './db';
 import { getSetting, setSetting } from './settings';
-import { localParts, DEFAULT_TZ } from './domain/time';
+import { env } from './env';
+import { localParts } from './domain/time';
 
 // Today's weather on the wall (ADR-26). Family Hub asks Open-Meteo (no key) for today's hourly
 // and daily forecast every 30 minutes and keeps the last answer in memory; a render only reads
@@ -52,7 +53,7 @@ export type Forecast = z.infer<typeof forecastSchema>;
 
 type Fetch = typeof fetch;
 
-export function forecastUrl(place: WeatherPlace, tz = DEFAULT_TZ): string {
+export function forecastUrl(place: WeatherPlace, tz = env().TZ_HOUSEHOLD): string {
 	const q = new URLSearchParams({
 		latitude: String(place.lat),
 		longitude: String(place.lon),
@@ -64,7 +65,7 @@ export function forecastUrl(place: WeatherPlace, tz = DEFAULT_TZ): string {
 	return `https://api.open-meteo.com/v1/forecast?${q}`;
 }
 
-export async function fetchForecast(place: WeatherPlace, tz = DEFAULT_TZ, f: Fetch = fetch): Promise<Forecast> {
+export async function fetchForecast(place: WeatherPlace, tz = env().TZ_HOUSEHOLD, f: Fetch = fetch): Promise<Forecast> {
 	const res = await f(forecastUrl(place, tz), { signal: AbortSignal.timeout(10_000) });
 	if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
 	return forecastSchema.parse(await res.json());
@@ -89,7 +90,7 @@ const geoSchema = z.object({
  * Places matching `query` (Open-Meteo geocoding), those in the household's time zone first
  * (Perth WA before Perth, Scotland), or a typed "lat, lon" pair as is.
  */
-export async function findPlaces(query: string, tz = DEFAULT_TZ, f: Fetch = fetch): Promise<WeatherPlace[]> {
+export async function findPlaces(query: string, tz = env().TZ_HOUSEHOLD, f: Fetch = fetch): Promise<WeatherPlace[]> {
 	const q = query.trim();
 	const pair = /^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/.exec(q);
 	if (pair) {
@@ -214,7 +215,7 @@ const MORNING_END = 12;
 const WIND_LOOK_UNTIL = 18;
 
 /** The wall's weather line for `now`, from today's forecast (null when it has no hour for now). */
-export function summarise(fc: Forecast, now: Date, tz = DEFAULT_TZ): WallWeather | null {
+export function summarise(fc: Forecast, now: Date, tz = env().TZ_HOUSEHOLD): WallWeather | null {
 	const { date, minutes } = localParts(now, tz);
 	const hour = Math.floor(minutes / 60);
 	const H = fc.hourly;
@@ -328,14 +329,14 @@ export class WeatherCache {
 	constructor(private f: Fetch = fetch) {}
 
 	/** Today's line for the wall, or null (no place, no answer yet, or the answer is stale). */
-	get(now = new Date(), tz = DEFAULT_TZ): WallWeather | null {
+	get(now = new Date(), tz = env().TZ_HOUSEHOLD): WallWeather | null {
 		const l = this.last;
 		if (!l || now.getTime() - l.at > WEATHER_STALE_MS) return null;
 		return summarise(l.fc, now, tz);
 	}
 
 	/** Fetch again when the place changed, the date changed, or the copy is older than the refresh. */
-	refresh(place: WeatherPlace | null, now = new Date(), tz = DEFAULT_TZ, force = false): Promise<void> {
+	refresh(place: WeatherPlace | null, now = new Date(), tz = env().TZ_HOUSEHOLD, force = false): Promise<void> {
 		if (!place) {
 			this.last = null;
 			return Promise.resolve();
@@ -354,7 +355,7 @@ export class WeatherCache {
 	}
 
 	/** Tests and the sim: put a forecast in directly. */
-	set(fc: Forecast | null, now = new Date(), tz = DEFAULT_TZ): void {
+	set(fc: Forecast | null, now = new Date(), tz = env().TZ_HOUSEHOLD): void {
 		this.last = fc ? { at: now.getTime(), date: localParts(now, tz).date, fc, key: 'set' } : null;
 	}
 }

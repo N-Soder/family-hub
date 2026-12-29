@@ -1,4 +1,4 @@
-import { addDays, hhmm, localParts, weekdayOf, DEFAULT_TZ } from './time';
+import { addDays, hhmm, localParts, weekdayOf } from './time';
 
 export interface WindowedTemplate {
 	id: number;
@@ -14,7 +14,7 @@ export interface WindowedTemplate {
  * before its start crosses midnight: 19:00–01:00 at 00:30 Tuesday belongs
  * to Monday.
  */
-export function activeRunDate(t: WindowedTemplate, now: Date, tz = DEFAULT_TZ): string | null {
+export function activeRunDate(t: WindowedTemplate, now: Date, tz: string): string | null {
 	if (!t.active) return null;
 	const { date, minutes } = localParts(now, tz);
 	const start = hhmm(t.windowStart);
@@ -34,7 +34,7 @@ export function activeRunDate(t: WindowedTemplate, now: Date, tz = DEFAULT_TZ): 
 export function selectActive<T extends WindowedTemplate>(
 	templates: T[],
 	now: Date,
-	tz = DEFAULT_TZ
+	tz: string
 ): { template: T; date: string } | null {
 	const sorted = [...templates].sort((a, b) => hhmm(a.windowStart) - hhmm(b.windowStart));
 	for (const template of sorted) {
@@ -48,7 +48,7 @@ export function selectActive<T extends WindowedTemplate>(
 export function selectNext<T extends WindowedTemplate>(
 	templates: T[],
 	now: Date,
-	tz = DEFAULT_TZ
+	tz: string
 ): T | null {
 	const { date, minutes } = localParts(now, tz);
 	const wd = weekdayOf(date);

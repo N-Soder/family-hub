@@ -29,7 +29,7 @@ Only ports 3000 and 8765 are published to the LAN.
 | Tesserae | Family Hub |
 |---|---|
 | Device pairing, firmware, OTA, battery, buttons, quiet hours | Members, routine templates, time windows, display modes |
-| Page composition, rotation, Go-to-page navigation | Daily occurrence generation (Australia/Perth), completions, history |
+| Page composition, rotation, Go-to-page navigation | Daily occurrence generation (household time zone), completions, history |
 | HTML → e-ink rendering, patch diffing, push | Served snapshot per device/page (slot → step mapping) |
 | Touch hit-testing, tier-0 feedback, event-id dedupe, outbound webhooks | Webhook auth, idempotent toggle, 4 s dedupe, immediate push call |
 | Calendar widgets from an ICS/CalDAV URL | Admin UI, simulator, seed data |

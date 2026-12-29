@@ -1,7 +1,4 @@
-// Local-time helpers. All routine maths happens in the household zone
-// (Australia/Perth by default). Uses Intl so any IANA zone works.
-
-export const DEFAULT_TZ = 'Australia/Perth';
+// All routine maths happens in the household zone. Intl handles the IANA offset at each instant.
 
 export interface LocalParts {
 	date: string; // YYYY-MM-DD
@@ -30,7 +27,7 @@ function formatter(tz: string): Intl.DateTimeFormat {
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-export function localParts(now: Date, tz = DEFAULT_TZ): LocalParts {
+export function localParts(now: Date, tz: string): LocalParts {
 	const parts = Object.fromEntries(formatter(tz).formatToParts(now).map((p) => [p.type, p.value]));
 	return {
 		date: `${parts.year}-${parts.month}-${parts.day}`,
@@ -57,7 +54,7 @@ export function hhmm(value: string): number {
 }
 
 /** The household's display date: before the rollover time it is still "yesterday". */
-export function displayDate(now: Date, tz = DEFAULT_TZ, rolloverMinutes = 180): string {
+export function displayDate(now: Date, tz: string, rolloverMinutes = 180): string {
 	const p = localParts(now, tz);
 	return p.minutes < rolloverMinutes ? addDays(p.date, -1) : p.date;
 }
