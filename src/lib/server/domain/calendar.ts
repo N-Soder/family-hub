@@ -56,9 +56,15 @@ function startOf(date: string, tz: string): Date {
 	return new Date(guess.getTime() - (local.getTime() - guess.getTime()));
 }
 
+/** node-ical returns text with parameters (`SUMMARY;LANGUAGE=en-us:`) as `{ params, val }`. */
+function icsText(s: unknown): string {
+	const v = s && typeof s === 'object' && 'val' in s ? s.val : s;
+	return String(v ?? '');
+}
+
 /** Feed titles can start with the feed's symbol (an emoji); drop it, as the wall does. */
 export function cleanTitle(s: unknown): string {
-	return String(s ?? '')
+	return icsText(s)
 		.replace(/^[\p{Extended_Pictographic}\p{Emoji_Presentation}️‍\s]+/u, '')
 		.trim();
 }
@@ -99,8 +105,7 @@ function instances(dir: string, tz: string, first: string, last: string): { list
 					const startDate = ymd(i.start, dayTz);
 					const endDate = i.end ? ymd(new Date(i.end.getTime() - (allDay ? 1 : 0)), dayTz) : startDate; // inclusive
 					if (allDay && (endDate < first || startDate > last)) continue;
-					const location = i.event?.location;
-					const fullLocation = typeof location === 'string' ? location : location?.val;
+					const fullLocation = icsText(i.event?.location) || undefined;
 					list.push({
 						title: cleanTitle(i.summary),
 						allDay,
