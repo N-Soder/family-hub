@@ -2,6 +2,7 @@ import Database from 'better-sqlite3';
 import { readMigrationFiles } from 'drizzle-orm/migrator';
 import fs from 'node:fs';
 import path from 'node:path';
+import { env } from '../env';
 import { localParts } from '../domain/time';
 
 // Database backups (audit H1). A backup is a `VACUUM INTO` copy: a consistent, compacted
@@ -37,7 +38,7 @@ export function backupDb(
 	const now = opts.now ?? new Date();
 	const head = opts.tag ? `${PREFIX}${opts.tag}-` : PREFIX;
 	fs.mkdirSync(dir, { recursive: true });
-	const base = path.join(dir, `${head}${stamp(now, opts.tz ?? 'Australia/Perth')}`);
+	const base = path.join(dir, `${head}${stamp(now, opts.tz ?? env().TZ_HOUSEHOLD)}`);
 	let file = `${base}.db`;
 	// Two backups in one minute (a restart loop): keep both rather than fail.
 	for (let n = 2; fs.existsSync(file); n++) file = `${base}-${n}.db`;

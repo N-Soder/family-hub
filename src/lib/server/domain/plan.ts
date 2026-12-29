@@ -3,7 +3,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { DB } from '../db';
 import { completionEvent, member, occurrenceStep, routineStep, routineTemplate } from '../db/schema';
 import { getOrCreateOccurrence, occurrenceSteps, type Template } from './routines';
-import { addDays, hhmm, localParts, DEFAULT_TZ } from './time';
+import { addDays, hhmm, localParts } from './time';
 
 // A baby's day plan (SPEC §12.3): a timetable whose times follow when things actually happened.
 // Each step is due at a clock time, or N minutes after an earlier step. A ticked step's time is
@@ -39,7 +39,7 @@ export interface PlanTime {
 }
 
 /** Minutes after midnight of `date` (local) at `iso`; days after `date` add 24 h each. */
-export function minutesOn(date: string, iso: string, tz = DEFAULT_TZ): number {
+export function minutesOn(date: string, iso: string, tz: string): number {
 	const p = localParts(new Date(iso), tz);
 	let days = 0;
 	if (p.date > date) while (addDays(date, days) < p.date && days < 3) days++;
@@ -52,7 +52,7 @@ export function minutesOn(date: string, iso: string, tz = DEFAULT_TZ): number {
  * enough and a bad rule (later step, missing step) can never loop: it falls back to the clock
  * time if it has one, else no time.
  */
-export function planTimes(steps: PlanStepIn[], date: string, tz = DEFAULT_TZ): PlanTime[] {
+export function planTimes(steps: PlanStepIn[], date: string, tz: string): PlanTime[] {
 	const seen = new Map<number, PlanTime>();
 	return steps.map((s) => {
 		let minutes: number | null;
@@ -186,7 +186,7 @@ export function ruleLabel(s: { dueAt: string | null; dueAfterStepId: number | nu
 }
 
 /** The plan's day for `date`: its steps with times and the next one. Creates the day on first read. */
-export function planDay(db: DB, template: Template, date: string, now = new Date(), tz = DEFAULT_TZ): PlanDay {
+export function planDay(db: DB, template: Template, date: string, now: Date, tz: string): PlanDay {
 	const occ = getOrCreateOccurrence(db, template, date, now);
 	const occSteps = occurrenceSteps(db, occ.id);
 	const rules = new Map(
@@ -249,8 +249,8 @@ export function planDay(db: DB, template: Template, date: string, now = new Date
 	};
 }
 
-/** ISO instant for local `HH:MM` on `date` in `tz` (no DST in Perth; handled generally anyway). */
-export function localToIso(date: string, time: string, tz = DEFAULT_TZ): string {
+/** ISO instant for local `HH:MM` on `date` in `tz`. */
+export function localToIso(date: string, time: string, tz: string): string {
 	const want = hhmm(time);
 	// Start from the time as if UTC, then correct by the zone's offset at that instant (twice for DST edges).
 	let t = Date.parse(`${date}T${time}:00Z`);
@@ -266,7 +266,7 @@ export function localToIso(date: string, time: string, tz = DEFAULT_TZ): string 
  * Correct when a ticked plan step happened (the Planner's time edit). `time` is HH:MM on the
  * plan's date. Writes a 'retime' history event. Returns false if the step is not ticked.
  */
-export function retimeStep(db: DB, occurrenceStepId: number, date: string, time: string, tz = DEFAULT_TZ, now = new Date()): boolean {
+export function retimeStep(db: DB, occurrenceStepId: number, date: string, time: string, tz: string, now = new Date()): boolean {
 	return db.transaction((tx) => {
 		const s = tx.select().from(occurrenceStep).where(eq(occurrenceStep.id, occurrenceStepId)).get();
 		if (!s || !s.completedAt) return false;
@@ -336,7 +336,7 @@ export function unstopTimer(db: DB, occurrenceStepId: number, now = new Date()):
 }
 
 /** Correct a stopped timer's stop time (HH:MM on the plan's date). */
-export function retimeEnd(db: DB, occurrenceStepId: number, date: string, time: string, tz = DEFAULT_TZ, now = new Date()): TimerResult {
+export function retimeEnd(db: DB, occurrenceStepId: number, date: string, time: string, tz: string, now = new Date()): TimerResult {
 	return db.transaction((tx) => {
 		const p = planStep(tx as unknown as DB, occurrenceStepId);
 		if (!p || !p.timer || !p.s.completedAt || !p.s.endedAt) return { ok: false, reason: 'Not stopped' } as const;

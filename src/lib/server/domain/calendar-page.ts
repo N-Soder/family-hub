@@ -3,7 +3,7 @@ import type { DB } from '../db';
 import { plannedMeals, type Meal } from './recipes';
 import { member } from '../db/schema';
 import { calendarInstances, type Instance } from './calendar';
-import { addDays, localParts, weekdayOf, DEFAULT_TZ } from './time';
+import { addDays, localParts, weekdayOf } from './time';
 import { toneAt } from '../../tones';
 
 // The Planner's Calendar tab (ADR-45): a week, a month and a search over the feeds Tesserae
@@ -56,7 +56,7 @@ export type SearchPage = {
 	pastMore: number;
 };
 
-type Opts = { dir?: string; tz?: string; now?: Date };
+type Opts = { dir?: string; tz: string; now?: Date };
 
 const fmt = (date: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-AU', { ...o, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 const clock = (tz: string) => {
@@ -90,7 +90,7 @@ function unique(list: Instance[]): Instance[] {
 
 /** Every date in `from`..`to` with its events. */
 function daysIn(db: DB, opts: Opts, from: string, to: string): { connected: boolean; error: string | null; days: PageDay[] } {
-	const tz = opts.tz ?? DEFAULT_TZ;
+	const tz = opts.tz;
 	const now = opts.now ?? new Date();
 	const today = localParts(now, tz).date;
 	const cal = calendarInstances(opts.dir, tz, from, to);
@@ -130,8 +130,8 @@ export function weekLabel(monday: string, today: string): string {
 }
 
 /** The Monday-to-Sunday week holding `date` (default: today). */
-export function weekPage(db: DB, opts: Opts & { date?: string } = {}): WeekPage {
-	const today = localParts(opts.now ?? new Date(), opts.tz ?? DEFAULT_TZ).date;
+export function weekPage(db: DB, opts: Opts & { date?: string }): WeekPage {
+	const today = localParts(opts.now ?? new Date(), opts.tz).date;
 	const selected = opts.date ?? today;
 	const monday = mondayOf(selected);
 	const thisMonday = mondayOf(today);
@@ -151,8 +151,8 @@ export function weekPage(db: DB, opts: Opts & { date?: string } = {}): WeekPage 
 }
 
 /** The month holding `date` as whole Monday-first weeks, plus the chosen day in full. */
-export function monthPage(db: DB, opts: Opts & { date?: string } = {}): MonthPage {
-	const today = localParts(opts.now ?? new Date(), opts.tz ?? DEFAULT_TZ).date;
+export function monthPage(db: DB, opts: Opts & { date?: string }): MonthPage {
+	const today = localParts(opts.now ?? new Date(), opts.tz).date;
 	const selected = opts.date ?? today;
 	const first = monthStart(selected);
 	const last = addDays(addMonths(first, 1), -1);
@@ -176,7 +176,7 @@ export function monthPage(db: DB, opts: Opts & { date?: string } = {}): MonthPag
  * then the past newest first, by year.
  */
 export function searchPage(db: DB, opts: Opts & { q: string; pastLimit?: number }): SearchPage {
-	const tz = opts.tz ?? DEFAULT_TZ;
+	const tz = opts.tz;
 	const now = opts.now ?? new Date();
 	const today = localParts(now, tz).date;
 	const q = opts.q.trim();

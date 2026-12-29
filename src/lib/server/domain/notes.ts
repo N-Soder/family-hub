@@ -1,7 +1,8 @@
 import { and, desc, eq } from 'drizzle-orm';
 import type { DB } from '../db';
 import { note } from '../db/schema';
-import { DEFAULT_TZ } from './time';
+import { env } from '../env';
+import { localParts } from './time';
 
 // Shared notes (SPEC §5.3, ADR-37): a heading and plain text. Saves carry the version they
 // started from; a save on an older version is refused and the caller is handed the current note.
@@ -85,7 +86,8 @@ export function editedLabel(updatedAt: string, now = new Date()): string {
 	const days = Math.floor(hours / 24);
 	if (days === 1) return 'Yesterday';
 	if (days < 7) return `${days} days ago`;
-	const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: DEFAULT_TZ };
-	if (then.getFullYear() !== now.getFullYear()) opts.year = 'numeric';
+	const tz = env().TZ_HOUSEHOLD;
+	const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', timeZone: tz };
+	if (localParts(then, tz).date.slice(0, 4) !== localParts(now, tz).date.slice(0, 4)) opts.year = 'numeric';
 	return then.toLocaleDateString('en-AU', opts);
 }

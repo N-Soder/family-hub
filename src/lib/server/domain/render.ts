@@ -4,7 +4,8 @@ import { device, list, member, servedSnapshot } from '../db/schema';
 import layout from '../../../../tesserae/pages/layout.json';
 import { activeRunDate, selectActive, selectNext } from './windows';
 import { getOrCreateOccurrence, occurrenceSteps, templatesForMember, dayTypeById, resolveDayType, type OccStep } from './routines';
-import { displayDate, hhmm, localParts, DEFAULT_TZ } from './time';
+import { env } from '../env';
+import { displayDate, hhmm, localParts } from './time';
 import { agendaDue, shareRows, wallLists } from './lists';
 import { dueLabel } from './repeat';
 import { weatherCache, type WallWeather } from '../weather';
@@ -210,7 +211,7 @@ export function parseRegion(regionId: string): { key: string; slot: number } | n
 
 /** The lists screen: the first lists, rows shared between them, each row a tap slot. */
 function listsScreen(db: DB, now: Date, payload: RenderPayload, slots: SlotEntry[]): void {
-	const lists = wallLists(db, now);
+	const lists = wallLists(db, now, payload.tz);
 	const rows = shareRows(lists.map((l) => l.items.length), LIST_SLOTS);
 	let slot = 0;
 	lists.forEach((l, i) => {
@@ -266,7 +267,7 @@ function planScreen(db: DB, date: string, now: Date, tz: string, payload: Render
 
 /** Build the payload for a page without side effects. */
 export function buildPayload(db: DB, page: string, opts: BuildOptions = {}): { payload: RenderPayload; slots: SlotEntry[] } {
-	const tz = opts.tz ?? DEFAULT_TZ;
+	const tz = opts.tz ?? env().TZ_HOUSEHOLD;
 	const now = opts.now ?? new Date();
 	const shownDate = displayDate(now, tz, opts.rolloverMinutes ?? 180);
 	const who = memberForPage(db, page);
@@ -393,7 +394,7 @@ type RoutineMember = ReturnType<typeof routineMembers>[number];
  * are on now or start within the idle time, else 0. Opened in the morning, it stays until the
  * morning routine's window closes, however long the gaps between taps.
  */
-export function routinesHoldUntil(db: DB, now: Date, tz = DEFAULT_TZ): number {
+export function routinesHoldUntil(db: DB, now: Date, tz = env().TZ_HOUSEHOLD): number {
 	const soon = new Date(now.getTime() + LISTS_IDLE_MS);
 	const { minutes } = localParts(now, tz);
 	const minuteStart = now.getTime() - (now.getTime() % 60_000);

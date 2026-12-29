@@ -25,8 +25,11 @@ today, and every run starts fresh.
   panels are placeholders, because Tesserae draws the calendar on the real wall.
 
 The demo ignores `.env` and keeps its data in `data/demo.db` and `data/demo-calendar/`, so it
-never touches a real setup. Options: `DEMO_PIN=…`, `TZ_HOUSEHOLD=Europe/London`, and any
-`vite dev` flag after `--` (for example `npm run demo -- --host` to open it from a phone).
+never touches a real setup. Set `DEMO_PIN` to change the PIN. Pass any `vite dev` flag after
+`--` (for example `npm run demo -- --host` to open it from a phone).
+
+The household time zone defaults to `Australia/Perth`. Run `TZ_HOUSEHOLD=Europe/London npm run demo`
+to try London time. Routines and due dates follow the local clock across daylight saving changes.
 
 ## 2. The full stack in Docker
 
@@ -60,7 +63,6 @@ Planner away from home.
 Family Hub grew up in one household in Western Australia, and some of its assumptions may not
 fit yours. Each has a GitHub issue, and help is welcome:
 
-- Some code still falls back to Perth time instead of `TZ_HOUSEHOLD` ([#11](https://github.com/N-Soder/family-hub/issues/11)).
 - Dates are formatted for Australia and the afternoon is the "Arvo" ([#12](https://github.com/N-Soder/family-hub/issues/12)); temperatures are °C ([#13](https://github.com/N-Soder/family-hub/issues/13)).
 - One shared Planner PIN; there are no per-adult accounts yet ([#14](https://github.com/N-Soder/family-hub/issues/14)).
 - The wall layout is drawn for the E1003's size ([#16](https://github.com/N-Soder/family-hub/issues/16)).

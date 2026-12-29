@@ -3,7 +3,8 @@ import { boardKids, type BoardKid } from './board';
 import { calendarView, type CalEvent } from './calendar';
 import { activePlan, firstBaby, planDay } from './plan';
 import { wallTodo, type WallTodo } from './lists';
-import { addDays, displayDate, localParts, DEFAULT_TZ } from './time';
+import { env } from '../env';
+import { addDays, displayDate, localParts } from './time';
 import { plannedMeals, type Meal } from './recipes';
 import { weatherCache, type WallWeather } from '../weather';
 
@@ -81,7 +82,7 @@ function homeBaby(db: DB, date: string, now: Date, tz: string): HomeBaby | null 
 }
 
 export function homeView(db: DB, opts: { dir?: string; tz?: string; now?: Date; rollover?: number } = {}): HomeView {
-	const tz = opts.tz ?? DEFAULT_TZ;
+	const tz = opts.tz ?? env().TZ_HOUSEHOLD;
 	const now = opts.now ?? new Date();
 	const date = displayDate(now, tz, opts.rollover);
 	const local = localParts(now, tz);
@@ -93,7 +94,7 @@ export function homeView(db: DB, opts: { dir?: string; tz?: string; now?: Date; 
 	// Tomorrow shows from 5 pm, once the day's routines are over, or when nothing is left today.
 	const tomorrow = phase === 'evening' || local.minutes >= EVENING_FROM || today.length === 0 ? (cal.upcoming[0]?.events ?? []) : null;
 
-	const todo = wallTodo(db, now);
+	const todo = wallTodo(db, now, tz);
 	const due = todo.slice(0, HOME_DUE_ROWS);
 
 	return {
