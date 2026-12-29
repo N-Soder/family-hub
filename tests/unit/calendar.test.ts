@@ -58,6 +58,12 @@ describe('Planner calendar (same feeds as the wall)', () => {
 		]);
 	});
 
+	it('reads titles and locations that carry a language parameter', () => {
+		const holidays = ics([ev('holiday', ['DTSTART;VALUE=DATE:20261031', 'DTEND;VALUE=DATE:20261101', 'SUMMARY;LANGUAGE=en-us:Public Holiday', 'LOCATION;LANGUAGE=en-us:Australia'])]);
+		const v = calendarView(feedDir({ hol: holidays }, { hol: 'Holidays' }), TZ, NOW);
+		expect(v.today.map((e) => [e.title, e.location])).toEqual([['Public Holiday', 'Australia']]);
+	});
+
 	it('an event in two calendars counts once; locations stop at the first comma', () => {
 		const v = calendarView(dir, TZ, NOW);
 		expect(v.today.filter((e) => e.title === 'Halloween Party')).toHaveLength(1);
